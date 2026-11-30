@@ -48,6 +48,13 @@ corrplot(cor_mat,
          tl.srt = 45,
          diag = FALSE)
 ```
+## Main Model Coefficient table
+```{r}
+main <- lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df)
+summary(main)
+```
+
+
 ## Q-Q Plots
 Full model will be: lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df).
 First, let's check the residuals by making a simple model for each individual predictor.
@@ -98,3 +105,5 @@ for (i in seq_along(vars)) {
 
 par(op)
 ```
+
+
