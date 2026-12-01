@@ -13,6 +13,7 @@ library(tidyverse)
 library(dplyr)
 library(ggplot2)
 library(patchwork)
+library(faraway)
 
 # load most recent County Health Rankings data
 final_data <- read.csv("flu_vac_data.csv") # dataset created in eda_memo
@@ -96,3 +97,75 @@ bic_model <- step(full, direction = "backward", k = log(n))
 summary(bic_model)
 summary(df)
 ```
+
+## Final diagnostics
+Looks good, small left skew but that's not a big deal.
+```{r}
+plot(fitted(bic_model), resid(bic_model),
+       xlab = "Fitted values", ylab = "Residuals",
+       main = "Final model")
+abline(h = 0, lty = 2)
+
+qqnorm(resid(bic_model), main = "Q-Q: final model")
+qqline(resid(bic_model))
+```
+```{r}
+df$flu_vac_1.5 <- df$flu_vac^1.5
+fit_exp <- lm(flu_vac_1.5 ~ rural + no_pcp + income_10k + uninsured_adults + non_eng, df)
+summary(fit_exp)
+summary(bic_model)
+```
+```{r}
+plot(fitted(fit_exp), resid(fit_exp),
+       xlab = "Fitted values", ylab = "Residuals",
+       main = "Transformed model")
+abline(h = 0, lty = 2)
+
+qqnorm(resid(fit_exp), main = "Q-Q: transformed model")
+qqline(resid(fit_exp))
+```
+# Leverage
+```{r}
+h <- hatvalues(bic_model)
+
+n <- nrow(df)          # number of countries
+p <- 6          # number of coefficients (count the intercept!)
+c(average_leverage = p / n, flag_threshold = 2 * p / n)
+
+sort(h, decreasing = TRUE)[1:5]
+
+halfnorm(h, ylab = "Leverage") #labs = df$name
+df[c(93,2573),]
+# high uninsured adults, high non-english
+```
+
+# Outliers
+Studentized residuals re-estimate the error SD without each observation, so a
+big outlier cannot dilute its own evidence. With 50 countries we examine the
+biggest of 50 residuals, so we use the Bonferroni-corrected cutoff.
+
+```{r}
+#| eval: true
+rst <- rstudent(bic_model)
+sort(abs(rst), decreasing = TRUE)[1:3]
+
+qt(1 - 0.05 / (2 * n), df = n - p - 1)   # Bonferroni critical value
+
+df[1592,]
+#all on the low end of vaccination rate
+```
+# Influence
+```{r}
+ck <- cooks.distance(bic_model)
+sort(ck, decreasing = TRUE)[1:3]
+halfnorm(ck, 3, ylab = "Cook's distance")
+
+df[c(2615, 1656, 279),]
+```
+```{r}
+df2 <- df[-c(2615, 1656, 279),]
+fit_minus <- lm(flu_vac ~ rural + no_pcp + income_10k + uninsured_adults + non_eng, df2)
+summary(fit_minus)
+summary(bic_model)
+```
+Decision: don't worry about it, doesn't really change much and they seem like legit counties 

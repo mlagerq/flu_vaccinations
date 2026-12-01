@@ -156,7 +156,6 @@ non_eng          -4.040e-01  7.067e-02  -5.717 1.19e-08 ***
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 Residual standard error: 0.07599 on 2952 degrees of freedom
-  (154 observations deleted due to missingness)
 Multiple R-squared:  0.4103,    Adjusted R-squared:  0.4089 
 F-statistic: 293.5 on 7 and 2952 DF,  p-value: &lt; 2.2e-16</code></pre>
 </div>
@@ -235,7 +234,6 @@ log(non_eng + 0.001)          -0.002778   0.001575  -1.764 0.077870 .
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 Residual standard error: 0.07658 on 2953 degrees of freedom
-  (154 observations deleted due to missingness)
 Multiple R-squared:  0.4009,    Adjusted R-squared:  0.3996 
 F-statistic: 329.3 on 6 and 2953 DF,  p-value: &lt; 2.2e-16</code></pre>
 </div>
@@ -263,43 +261,43 @@ flu_vac ~ rural + pcp_ratio + no_pcp + income_10k + some_college +
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(df)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>bic_model <span class="ot">&lt;-</span> <span class="fu">step</span>(full, <span class="at">direction =</span> <span class="st">"backward"</span>, <span class="at">k =</span> <span class="fu">log</span>(n))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Start:  AIC=-15200.64
+<pre><code>Start:  AIC=-15201.05
 flu_vac ~ rural + pcp_ratio + no_pcp + income_10k + some_college + 
     uninsured_adults + non_eng
 
                    Df Sum of Sq    RSS    AIC
-- pcp_ratio         1   0.02508 17.070 -15204
+- pcp_ratio         1   0.02508 17.070 -15205
 - some_college      1   0.03225 17.077 -15203
 &lt;none&gt;                          17.045 -15201
 - non_eng           1   0.18875 17.234 -15176
-- no_pcp            1   0.25132 17.296 -15165
+- no_pcp            1   0.25132 17.296 -15166
 - uninsured_adults  1   0.56554 17.610 -15112
 - income_10k        1   0.95872 18.004 -15047
-- rural             1   2.62622 19.671 -14784
+- rural             1   2.62622 19.671 -14785
 
-Step:  AIC=-15204.33
+Step:  AIC=-15204.69
 flu_vac ~ rural + no_pcp + income_10k + some_college + uninsured_adults + 
     non_eng
 
                    Df Sum of Sq    RSS    AIC
 - some_college      1   0.02203 17.092 -15209
-&lt;none&gt;                          17.070 -15204
+&lt;none&gt;                          17.070 -15205
 - non_eng           1   0.19000 17.260 -15180
-- no_pcp            1   0.26182 17.332 -15167
+- no_pcp            1   0.26182 17.332 -15168
 - uninsured_adults  1   0.55847 17.628 -15117
 - income_10k        1   0.99355 18.064 -15045
 - rural             1   2.66383 19.734 -14783
 
-Step:  AIC=-15208.56
+Step:  AIC=-15208.86
 flu_vac ~ rural + no_pcp + income_10k + uninsured_adults + non_eng
 
                    Df Sum of Sq    RSS    AIC
 &lt;none&gt;                          17.092 -15209
-- non_eng           1   0.20950 17.302 -15180
-- no_pcp            1   0.24075 17.333 -15175
+- non_eng           1   0.20950 17.302 -15181
+- no_pcp            1   0.24075 17.333 -15176
 - uninsured_adults  1   0.65822 17.750 -15105
-- income_10k        1   1.46397 18.556 -14973
-- rural             1   2.99720 20.089 -14738</code></pre>
+- income_10k        1   1.46397 18.556 -14974
+- rural             1   2.99720 20.089 -14739</code></pre>
 </div>
 </div>
 <div class="cell">
@@ -326,9 +324,32 @@ non_eng          -0.422384   0.070195  -6.017 1.99e-09 ***
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
 Residual standard error: 0.07607 on 2954 degrees of freedom
-  (154 observations deleted due to missingness)
 Multiple R-squared:  0.4087,    Adjusted R-squared:  0.4077 
 F-statistic: 408.4 on 5 and 2954 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(df)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      fips         state_fips           name            state     
+ Min.   :  1.0   Min.   : 1.00   Length   :2960   Length   :2960  
+ 1st Qu.: 35.0   1st Qu.:19.00   N.unique :1777   N.unique :  50  
+ Median : 77.5   Median :29.00   N.blank  :   0   N.blank  :   0  
+ Mean   :101.8   Mean   :30.33   Min.nchar:  10   Min.nchar:   2  
+ 3rd Qu.:131.0   3rd Qu.:45.00   Max.nchar:  31   Max.nchar:   2  
+ Max.   :840.0   Max.   :56.00                                    
+    flu_vac           rural          pcp_ratio           no_pcp       
+ Min.   :0.0300   Min.   :0.0000   Min.   :  172.3   Min.   :0.00000  
+ 1st Qu.:0.3100   1st Qu.:0.3455   1st Qu.: 1416.9   1st Qu.:0.00000  
+ Median :0.3800   Median :0.6378   Median : 2102.5   Median :0.00000  
+ Mean   :0.3806   Mean   :0.6243   Mean   : 2800.5   Mean   :0.02297  
+ 3rd Qu.:0.4500   3rd Qu.:1.0000   3rd Qu.: 3210.2   3rd Qu.:0.00000  
+ Max.   :0.6600   Max.   :1.0000   Max.   :29081.0   Max.   :1.00000  
+   income_10k      some_college    uninsured_adults     non_eng        
+ Min.   : 2.858   Min.   :0.2207   Min.   :0.02480   Min.   :0.000000  
+ 1st Qu.: 5.477   1st Qu.:0.5172   1st Qu.:0.07725   1st Qu.:0.002665  
+ Median : 6.309   Median :0.5929   Median :0.10612   Median :0.007299  
+ Mean   : 6.582   Mean   :0.5943   Mean   :0.11750   Mean   :0.015776  
+ 3rd Qu.: 7.313   3rd Qu.:0.6746   3rd Qu.:0.14762   3rd Qu.:0.017891  
+ Max.   :17.366   Max.   :0.9321   Max.   :0.38584   Max.   :0.231315  </code></pre>
 </div>
 </div>
 </section>
