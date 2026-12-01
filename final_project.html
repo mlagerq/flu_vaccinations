@@ -127,36 +127,38 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </section>
-<section id="main-model-coefficient-table" class="level2">
-<h2 class="anchored" data-anchor-id="main-model-coefficient-table">Main Model Coefficient table</h2>
+<section id="main-model-coefficient-table-pre-transformation" class="level2">
+<h2 class="anchored" data-anchor-id="main-model-coefficient-table-pre-transformation">Main Model Coefficient table Pre-Transformation</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac <span class="sc">~</span> rural <span class="sc">+</span> pcp_ratio <span class="sc">+</span> income <span class="sc">+</span> some_college <span class="sc">+</span> uninsured_adults <span class="sc">+</span> non_eng, df)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>main <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac <span class="sc">~</span> rural <span class="sc">+</span> pcp_ratio <span class="sc">+</span> no_pcp <span class="sc">+</span> income <span class="sc">+</span> some_college <span class="sc">+</span> uninsured_adults <span class="sc">+</span> non_eng, df)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(main)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
-lm(formula = flu_vac ~ rural + pcp_ratio + income + some_college + 
-    uninsured_adults + non_eng, data = df)
+lm(formula = flu_vac ~ rural + pcp_ratio + no_pcp + income + 
+    some_college + uninsured_adults + non_eng, data = df)
 
 Residuals:
      Min       1Q   Median       3Q      Max 
--0.32734 -0.04728  0.00556  0.05305  0.20212 
+-0.32769 -0.04762  0.00557  0.05293  0.22170 
 
 Coefficients:
                    Estimate Std. Error t value Pr(&gt;|t|)    
-(Intercept)       3.706e-01  1.344e-02  27.564  &lt; 2e-16 ***
-rural            -1.131e-01  5.298e-03 -21.350  &lt; 2e-16 ***
-pcp_ratio         1.416e-06  6.347e-07   2.231  0.02579 *  
-income            1.439e-06  1.172e-07  12.276  &lt; 2e-16 ***
-some_college      5.127e-02  1.808e-02   2.835  0.00461 ** 
-uninsured_adults -3.436e-01  3.513e-02  -9.778  &lt; 2e-16 ***
-non_eng          -4.158e-01  7.123e-02  -5.837 5.89e-09 ***
+(Intercept)       3.734e-01  1.327e-02  28.142  &lt; 2e-16 ***
+rural            -1.129e-01  5.295e-03 -21.327  &lt; 2e-16 ***
+pcp_ratio         1.325e-06  6.357e-07   2.084   0.0372 *  
+no_pcp           -6.439e-02  9.760e-03  -6.597 4.94e-11 ***
+income            1.487e-06  1.154e-07  12.886  &lt; 2e-16 ***
+some_college      4.148e-02  1.755e-02   2.363   0.0182 *  
+uninsured_adults -3.456e-01  3.492e-02  -9.897  &lt; 2e-16 ***
+non_eng          -4.040e-01  7.067e-02  -5.717 1.19e-08 ***
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
 
-Residual standard error: 0.07573 on 2885 degrees of freedom
-Multiple R-squared:  0.4003,    Adjusted R-squared:  0.399 
-F-statistic: 320.9 on 6 and 2885 DF,  p-value: &lt; 2.2e-16</code></pre>
+Residual standard error: 0.07599 on 2952 degrees of freedom
+  (154 observations deleted due to missingness)
+Multiple R-squared:  0.4103,    Adjusted R-squared:  0.4089 
+F-statistic: 293.5 on 7 and 2952 DF,  p-value: &lt; 2.2e-16</code></pre>
 </div>
 </div>
 </section>
@@ -164,7 +166,7 @@ F-statistic: 320.9 on 6 and 2885 DF,  p-value: &lt; 2.2e-16</code></pre>
 <h2 class="anchored" data-anchor-id="q-q-plots">Q-Q Plots</h2>
 <p>Full model will be: lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df).</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>full <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac <span class="sc">~</span> rural <span class="sc">+</span> pcp_ratio <span class="sc">+</span> income <span class="sc">+</span> some_college <span class="sc">+</span> uninsured_adults <span class="sc">+</span> non_eng, df)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>full <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac <span class="sc">~</span> rural <span class="sc">+</span> pcp_ratio <span class="sc">+</span> no_pcp <span class="sc">+</span> income <span class="sc">+</span> some_college <span class="sc">+</span> uninsured_adults <span class="sc">+</span> non_eng, df)</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">fitted</span>(full), <span class="fu">resid</span>(full),</span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>       <span class="at">xlab =</span> <span class="st">"Fitted values"</span>, <span class="at">ylab =</span> <span class="st">"Residuals"</span>,</span>
@@ -200,7 +202,133 @@ F-statistic: 320.9 on 6 and 2885 DF,  p-value: &lt; 2.2e-16</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>boxcox_fit<span class="ot">&lt;-</span><span class="fu">boxcox</span>(<span class="fu">formula</span>(full), <span class="at">data =</span> df, <span class="at">lambda =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="fl">0.5</span>, <span class="fl">1.5</span>, <span class="fl">0.05</span>))</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>boxcox_fit<span class="sc">$</span>x[<span class="fu">which.max</span>(boxcox_fit<span class="sc">$</span>y)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 1.5</code></pre>
+<pre><code>[1] 1.459596</code></pre>
+</div>
+</div>
+</section>
+<section id="main-model-coefficient-table-post-transformation" class="level2">
+<h2 class="anchored" data-anchor-id="main-model-coefficient-table-post-transformation">Main Model Coefficient table Post-Transformation</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>main_transform <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac <span class="sc">~</span> rural <span class="sc">+</span> <span class="fu">log</span>(pcp_ratio<span class="fl">+0.001</span>) <span class="sc">+</span> <span class="fu">log</span>(income<span class="fl">+0.001</span>) <span class="sc">+</span> some_college <span class="sc">+</span> <span class="fu">log</span>(uninsured_adults<span class="fl">+0.001</span>) <span class="sc">+</span> <span class="fu">log</span>(non_eng<span class="fl">+0.001</span>), df)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(main_transform)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = flu_vac ~ rural + log(pcp_ratio + 0.001) + log(income + 
+    0.001) + some_college + log(uninsured_adults + 0.001) + log(non_eng + 
+    0.001), data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-0.34844 -0.04544  0.00556  0.05281  0.21407 
+
+Coefficients:
+                               Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)                   -0.854835   0.092038  -9.288   &lt;2e-16 ***
+rural                         -0.112398   0.005475 -20.531   &lt;2e-16 ***
+log(pcp_ratio + 0.001)         0.002926   0.002607   1.122   0.2618    
+log(income + 0.001)            0.103356   0.008630  11.977   &lt;2e-16 ***
+some_college                   0.009546   0.017881   0.534   0.5935    
+log(uninsured_adults + 0.001) -0.054190   0.004342 -12.481   &lt;2e-16 ***
+log(non_eng + 0.001)          -0.002778   0.001575  -1.764   0.0779 .  
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.07658 on 2953 degrees of freedom
+  (154 observations deleted due to missingness)
+Multiple R-squared:  0.4009,    Adjusted R-squared:  0.3996 
+F-statistic: 329.3 on 6 and 2953 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+</section>
+<section id="model-selection" class="level2">
+<h2 class="anchored" data-anchor-id="model-selection">Model selection</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>aic_model <span class="ot">&lt;-</span> <span class="fu">step</span>(full, <span class="at">direction =</span> <span class="st">"backward"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Start:  AIC=-15248.99
+flu_vac ~ rural + pcp_ratio + no_pcp + income + some_college + 
+    uninsured_adults + non_eng
+
+                   Df Sum of Sq    RSS    AIC
+&lt;none&gt;                          17.045 -15249
+- pcp_ratio         1   0.02508 17.070 -15247
+- some_college      1   0.03225 17.077 -15245
+- non_eng           1   0.18875 17.234 -15218
+- no_pcp            1   0.25132 17.296 -15208
+- uninsured_adults  1   0.56554 17.610 -15154
+- income            1   0.95872 18.004 -15089
+- rural             1   2.62622 19.671 -14827</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(df)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>bic_model <span class="ot">&lt;-</span> <span class="fu">step</span>(full, <span class="at">direction =</span> <span class="st">"backward"</span>, <span class="at">k =</span> <span class="fu">log</span>(n))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Start:  AIC=-15200.64
+flu_vac ~ rural + pcp_ratio + no_pcp + income + some_college + 
+    uninsured_adults + non_eng
+
+                   Df Sum of Sq    RSS    AIC
+- pcp_ratio         1   0.02508 17.070 -15204
+- some_college      1   0.03225 17.077 -15203
+&lt;none&gt;                          17.045 -15201
+- non_eng           1   0.18875 17.234 -15176
+- no_pcp            1   0.25132 17.296 -15165
+- uninsured_adults  1   0.56554 17.610 -15112
+- income            1   0.95872 18.004 -15047
+- rural             1   2.62622 19.671 -14784
+
+Step:  AIC=-15204.33
+flu_vac ~ rural + no_pcp + income + some_college + uninsured_adults + 
+    non_eng
+
+                   Df Sum of Sq    RSS    AIC
+- some_college      1   0.02203 17.092 -15209
+&lt;none&gt;                          17.070 -15204
+- non_eng           1   0.19000 17.260 -15180
+- no_pcp            1   0.26182 17.332 -15167
+- uninsured_adults  1   0.55847 17.628 -15117
+- income            1   0.99355 18.064 -15045
+- rural             1   2.66383 19.734 -14783
+
+Step:  AIC=-15208.56
+flu_vac ~ rural + no_pcp + income + uninsured_adults + non_eng
+
+                   Df Sum of Sq    RSS    AIC
+&lt;none&gt;                          17.092 -15209
+- non_eng           1   0.20950 17.302 -15180
+- no_pcp            1   0.24075 17.333 -15175
+- uninsured_adults  1   0.65822 17.750 -15105
+- income            1   1.46397 18.556 -14973
+- rural             1   2.99720 20.089 -14738</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(bic_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = flu_vac ~ rural + no_pcp + income + uninsured_adults + 
+    non_eng, data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-0.32574 -0.04698  0.00549  0.05319  0.21794 
+
+Coefficients:
+                   Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       3.953e-01  9.830e-03  40.213  &lt; 2e-16 ***
+rural            -1.128e-01  4.957e-03 -22.760  &lt; 2e-16 ***
+no_pcp           -6.121e-02  9.489e-03  -6.451 1.30e-10 ***
+income            1.613e-06  1.014e-07  15.906  &lt; 2e-16 ***
+uninsured_adults -3.605e-01  3.380e-02 -10.666  &lt; 2e-16 ***
+non_eng          -4.224e-01  7.020e-02  -6.017 1.99e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.07607 on 2954 degrees of freedom
+  (154 observations deleted due to missingness)
+Multiple R-squared:  0.4087,    Adjusted R-squared:  0.4077 
+F-statistic: 408.4 on 5 and 2954 DF,  p-value: &lt; 2.2e-16</code></pre>
 </div>
 </div>
 </section>

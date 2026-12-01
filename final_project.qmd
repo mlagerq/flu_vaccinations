@@ -17,7 +17,7 @@ library(patchwork)
 # load most recent County Health Rankings data
 final_data <- read.csv("flu_vac_data.csv") # dataset created in eda_memo
 df <- final_data |> 
-  select(fips, state_fips, name, state, flu_vac, rural, pcp_ratio, income, 
+  select(fips, state_fips, name, state, flu_vac, rural, pcp_ratio, no_pcp, income_10k, 
          some_college, uninsured_adults, non_eng = Non_Proficient_English)
 ```
 
@@ -36,7 +36,7 @@ Check for colinearity problems. Nothing too bad, r=0.63 between income and some_
 library(corrplot)
 
 cor_mat <- df |>
-  select(rural, pcp_ratio, income, some_college, uninsured_adults, non_eng) |>
+  select(rural, pcp_ratio, income_10k, some_college, uninsured_adults, non_eng) |>
   cor(use = "complete.obs")
 
 corrplot(cor_mat,
@@ -51,7 +51,7 @@ corrplot(cor_mat,
 
 ## Main Model Coefficient table Pre-Transformation
 ```{r}
-main <- lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df)
+main <- lm(flu_vac ~ rural + pcp_ratio + no_pcp + income_10k + some_college + uninsured_adults + non_eng, df)
 summary(main)
 ```
 
@@ -60,7 +60,7 @@ summary(main)
 Full model will be: lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df).
 
 ```{r}
-full <- lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df)
+full <- lm(flu_vac ~ rural + pcp_ratio + no_pcp + income_10k + some_college + uninsured_adults + non_eng, df)
 
 plot(fitted(full), resid(full),
        xlab = "Fitted values", ylab = "Residuals",
@@ -80,7 +80,18 @@ boxcox_fit$x[which.max(boxcox_fit$y)]
 
 ## Main Model Coefficient table Post-Transformation
 ```{r}
-main_transform <- lm(flu_vac ~ rural + log(pcp_ratio+0.001) + log(income+0.001) + some_college + log(uninsured_adults+0.001) + log(non_eng+0.001), df)
+main_transform <- lm(flu_vac ~ rural + log(pcp_ratio+0.001) + log(income_10k+0.001) + some_college + log(uninsured_adults+0.001) + log(non_eng+0.001), df)
 summary(main_transform)
 ```
 
+## Model selection
+```{r}
+aic_model <- step(full, direction = "backward")
+
+n <- nrow(df)
+bic_model <- step(full, direction = "backward", k = log(n))
+```
+
+```{r}
+summary(bic_model)
+```

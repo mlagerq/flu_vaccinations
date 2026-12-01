@@ -147,10 +147,19 @@ hist(final_data$pcp_ratio.22) # right skewed
 nrow(final_data |> filter(pcp_ratio.22 < 0)) # 68 rows < 0
 ```
 
-We will remove observations where the pcp_ratio is negative.
+We will create a flag variable where the pcp_ratio is negative.
 ```{r}
-final_data <- final_data |> filter((!is.na(pcp_ratio.22)) & pcp_ratio.22 >= 0) |>
-  select(-pcp_ratio.23, pcp_ratio = pcp_ratio.22)
+# median of valid (non-negative) values only
+pcp_median <- median(final_data$pcp_ratio.22[final_data$pcp_ratio.22 >= 0], na.rm = TRUE)
+
+final_data <- final_data |>
+  mutate(
+    no_pcp = as.integer(pcp_ratio.22 < 0),
+    pcp_ratio.22 = if_else(pcp_ratio.22 < 0, pcp_median, pcp_ratio.22)
+  ) |> select(-pcp_ratio.23, pcp_ratio = pcp_ratio.22)
+
+table(final_data$no_pcp) # should show 68 in the 1 column
+hist(final_data$pcp_ratio)
 ```
 
 Evaluating the remaining distribution, we see that the data is very right-skewed (median = 2100 patients per PCP, mean = 2813 patients per PCP) and the linear model does not seem to fit the graph well. We will likely need to try a log transformation of pcp_ratio in the final model.
@@ -179,16 +188,16 @@ summary(final_data$income)
 ```
 
 ```{r echo=FALSE}
-final_data <- final_data |> filter(!is.na(income))
-h_income <- ggplot(final_data, aes(x = income)) +
+final_data <- final_data |> filter(!is.na(income)) |> mutate(income_10k = income / 10000) |> select(-income)
+h_income <- ggplot(final_data, aes(x = income_10k)) +
   geom_histogram()+ 
   labs(title = "Median Household Income")
-p_income <- ggplot(final_data, aes(x = income, y = flu_vac)) + 
+p_income <- ggplot(final_data, aes(x = income_10k, y = flu_vac)) + 
   geom_point(alpha = .5) + 
   geom_smooth(method = loess) +
   labs (
     title = "Flu Vac. Rate vs Median Income",
-    x = "Median Household Income",
+    x = "Median Household Income (10,000s)",
     y = "Flu Vaccination rate"
   )
 h_income + p_income
