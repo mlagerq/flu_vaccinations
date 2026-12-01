@@ -48,6 +48,13 @@ corrplot(cor_mat,
          tl.srt = 45,
          diag = FALSE)
 ```
+## Main Model Coefficient table
+```{r}
+main <- lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df)
+summary(main)
+```
+
+
 ## Q-Q Plots
 Full model will be: lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df).
 
@@ -69,3 +76,4 @@ boxcox(formula(full), data = df, lambda = seq(-0.5, 1.5, 0.05))
 boxcox_fit<-boxcox(formula(full), data = df, lambda = seq(-0.5, 1.5, 0.05))
 boxcox_fit$x[which.max(boxcox_fit$y)]
 ```
+
