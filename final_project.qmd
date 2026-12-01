@@ -94,4 +94,5 @@ bic_model <- step(full, direction = "backward", k = log(n))
 
 ```{r}
 summary(bic_model)
+summary(df)
 ```

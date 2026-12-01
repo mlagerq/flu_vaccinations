@@ -153,6 +153,7 @@ We will create a flag variable where the pcp_ratio is negative.
 pcp_median <- median(final_data$pcp_ratio.22[final_data$pcp_ratio.22 >= 0], na.rm = TRUE)
 
 final_data <- final_data |>
+  filter(!is.na(pcp_ratio.22)) |>
   mutate(
     no_pcp = as.integer(pcp_ratio.22 < 0),
     pcp_ratio.22 = if_else(pcp_ratio.22 < 0, pcp_median, pcp_ratio.22)
