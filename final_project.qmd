@@ -50,51 +50,22 @@ corrplot(cor_mat,
 ```
 ## Q-Q Plots
 Full model will be: lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df).
-First, let's check the residuals by making a simple model for each individual predictor.
-```{r echo=FALSE}
-#| fig-width: 8
-#| fig-height: 8
 
-vars <- c("rural", "pcp_ratio", "income", "some_college", "uninsured_adults", "non_eng")
+```{r}
+full <- lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df)
 
-op <- par(mfcol = c(4, 3), mar = c(4, 4, 3, 1), cex.main = 0.9)
-
-for (i in seq_along(vars)) {
-  formula_str <- as.formula(paste("flu_vac ~", vars[i]))
-  m <- lm(formula_str, data = df)
-
-  plot(fitted(m), resid(m),
+plot(fitted(full), resid(full),
        xlab = "Fitted values", ylab = "Residuals",
-       main = paste("flu_vac ~", vars[i], "(CHR)"))
-  abline(h = 0, lty = 2)
+       main = "Full model")
+abline(h = 0, lty = 2)
 
-  qqnorm(resid(m), main = paste("Q-Q:", vars[i]))
-  qqline(resid(m))
-}
-
-par(op)
+qqnorm(resid(full), main = "Q-Q: full model")
+qqline(resid(full))
 ```
-Transforming the ones that look the most problematic:
-```{r echo=FALSE}
-#| fig-width: 8
-#| fig-height: 8
 
-vars <- c("rural", "log(pcp_ratio)", "log(income)", "some_college", "log(uninsured_adults)", "log(non_eng+0.001)")
-
-op <- par(mfcol = c(4, 3), mar = c(4, 4, 3, 1), cex.main = 0.9)
-
-for (i in seq_along(vars)) {
-  formula_str <- as.formula(paste("flu_vac ~", vars[i]))
-  m <- lm(formula_str, data = df)
-
-  plot(fitted(m), resid(m),
-       xlab = "Fitted values", ylab = "Residuals",
-       main = paste("flu_vac ~", vars[i], "(CHR)"))
-  abline(h = 0, lty = 2)
-
-  qqnorm(resid(m), main = paste("Q-Q:", vars[i]))
-  qqline(resid(m))
-}
-
-par(op)
+```{r}
+library(MASS)
+boxcox(formula(full), data = df, lambda = seq(-0.5, 1.5, 0.05))
+boxcox_fit<-boxcox(formula(full), data = df, lambda = seq(-0.5, 1.5, 0.05))
+boxcox_fit$x[which.max(boxcox_fit$y)]
 ```
