@@ -48,7 +48,7 @@ corrplot(cor_mat,
          tl.srt = 45,
          diag = FALSE)
 ```
-## Main Model Coefficient table
+## Main Model Coefficient table Pre-Transformation
 ```{r}
 main <- lm(flu_vac ~ rural + pcp_ratio + income + some_college + uninsured_adults + non_eng, df)
 summary(main)
@@ -105,5 +105,9 @@ for (i in seq_along(vars)) {
 
 par(op)
 ```
-
+## Main Model Coefficient table Post-Transformation
+```{r}
+main_transform <- lm(flu_vac ~ rural + log(pcp_ratio+0.001) + log(income+0.001) + some_college + log(uninsured_adults+0.001) + log(non_eng+0.001), df)
+summary(main_transform)
+```
 
