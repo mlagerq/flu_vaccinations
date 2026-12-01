@@ -121,7 +121,7 @@ h_rural <- ggplot(final_data, aes(x = rural)) +
   labs(title = "% Rural")
 p_rural <-ggplot(final_data, aes(x = jitter(rural, amount = .02), y = flu_vac)) +
   geom_point(alpha = .5) + 
-  geom_smooth(method=lm) +
+  geom_smooth(method = loess) +
   labs (
     title = "Flu Vac. Rate vs % Rural",
     x = "% Rural",
@@ -167,7 +167,7 @@ p_pcp <- ggplot(final_data, aes(pcp_ratio, flu_vac)) +
     title = "Flu Vac. Rate vs PCP Ratio",
     x = "Population/Primary Care Physicians",
     y = "Flu Vaccination rate") +
-  geom_smooth(method=lm)
+  geom_smooth(method = loess)
 
 h_pcp + p_pcp
 ```
@@ -212,7 +212,7 @@ final_data |>
   pivot_longer(c(hs_comp,some_college) ,names_to = "education", values_to = "rate") |> 
   ggplot(aes(x = rate, y = flu_vac)) +
   geom_point() + 
-  geom_smooth(method = lm) +
+  geom_smooth(method = loess) +
   facet_wrap(~education)
 
 cor(final_data$hs_comp, final_data$some_college)
@@ -245,8 +245,10 @@ final_data |>
   pivot_longer(c(uninsured_children, uninsured_adults) ,names_to = "uninsured", values_to = "rate") |> 
   ggplot(aes(x = rate, y = flu_vac)) +
   geom_point(alpha=0.5) + 
-  geom_smooth(method = lm) +
+  geom_smooth(method = loess) +
   facet_wrap(~uninsured)
+
+cor(final_data$uninsured_adults, final_data$uninsured_children)
 ```
 Both uninsured children and adults had a right skew which may need to be log transformed when modeling. The scatter plot for uninsured children had a few significant outliers that must be addressed if we choose to use it when modeling. Due to concerns of colinearity we plan to only use uninsured adults.
 
@@ -264,7 +266,7 @@ h_eng <- ggplot(final_data, aes(x = Non_Proficient_English)) +
   labs(title = "% Not Proficient in English")
 p_eng <- ggplot(final_data, aes(x = Non_Proficient_English, y = flu_vac)) + 
   geom_point(alpha = .5) + 
-  geom_smooth(method = lm) +
+  geom_smooth(method = loess) +
   labs (
     title = "Flu Vac. Rate vs % Not Proficient",
     x = "% Not Proficient in English",
@@ -288,7 +290,7 @@ The missingness levels in our planned variables is tolerable so we will keep the
 
 Flu vaccination rate and uninsured rate will come from 2023; all other variables will come from 2022. We expect that most of our predictors are relatively stable year-to-year so this should not be very impactful.
 
-For education and uninsured rates we need to be careful of colinearity as we have two correlated measures for each (hs_grad and some_college for education, adults and children for uninsured rates). We plan to keep just one variable from each category: some_college and uninsured adults.
+For education and uninsured rates we need to be careful of colinearity as we have two correlated measures for each (hs_grad and some_college for education, r = 0.72; adults and children for uninsured rates, r = 0.84). We plan to keep just one variable from each category: some_college and uninsured adults.
 
 Income, uninsured rates and education exploratory plots showed possible relationship with flu vaccination rates. Non-Proficiency in English rate we did not see an obvious relationship.
 
