@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.10.18">
+<meta name="generator" content="quarto-1.10.19">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
@@ -72,7 +72,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="final_project_files/libs/quarto-html/tippy.umd.min.js"></script>
 <script src="final_project_files/libs/quarto-html/anchor.min.js"></script>
 <link href="final_project_files/libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="final_project_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="final_project_files/libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="final_project_files/libs/bootstrap/bootstrap.min.js"></script>
 <link href="final_project_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="final_project_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
@@ -352,6 +352,342 @@ F-statistic: 408.4 on 5 and 2954 DF,  p-value: &lt; 2.2e-16</code></pre>
  Max.   :17.366   Max.   :0.9321   Max.   :0.38584   Max.   :0.231315  </code></pre>
 </div>
 </div>
+</section>
+<section id="final-model-coefficients" class="level2">
+<h2 class="anchored" data-anchor-id="final-model-coefficients">Final model coefficients</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>broom<span class="sc">::</span><span class="fu">tidy</span>(bic_model, <span class="at">conf.int =</span> <span class="cn">TRUE</span>) <span class="sc">|&gt;</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">transmute</span>(</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">Term =</span> term,</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Estimate =</span> estimate,</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Std. Error</span><span class="st">`</span> <span class="ot">=</span> std.error,</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">95% CI</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">"[%.3f, %.3f]"</span>, conf.low, conf.high),</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">p-value</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">format.pval</span>(p.value, <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">eps =</span> <span class="fl">0.001</span>)</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">3</span>, <span class="at">align =</span> <span class="st">"lrrcr"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Term</th>
+<th style="text-align: right;">Estimate</th>
+<th style="text-align: right;">Std. Error</th>
+<th style="text-align: center;">95% CI</th>
+<th style="text-align: right;">p-value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">(Intercept)</td>
+<td style="text-align: right;">0.395</td>
+<td style="text-align: right;">0.010</td>
+<td style="text-align: center;">[0.376, 0.415]</td>
+<td style="text-align: right;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">rural</td>
+<td style="text-align: right;">-0.113</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: center;">[-0.123, -0.103]</td>
+<td style="text-align: right;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">no_pcp</td>
+<td style="text-align: right;">-0.061</td>
+<td style="text-align: right;">0.009</td>
+<td style="text-align: center;">[-0.080, -0.043]</td>
+<td style="text-align: right;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">income_10k</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.001</td>
+<td style="text-align: center;">[0.014, 0.018]</td>
+<td style="text-align: right;">&lt;0.001</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">uninsured_adults</td>
+<td style="text-align: right;">-0.360</td>
+<td style="text-align: right;">0.034</td>
+<td style="text-align: center;">[-0.427, -0.294]</td>
+<td style="text-align: right;">&lt;0.001</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">non_eng</td>
+<td style="text-align: right;">-0.422</td>
+<td style="text-align: right;">0.070</td>
+<td style="text-align: center;">[-0.560, -0.285]</td>
+<td style="text-align: right;">&lt;0.001</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<section id="interpretations" class="level3">
+<h3 class="anchored" data-anchor-id="interpretations">Interpretations</h3>
+<p>All variables measured as proportions (flu_vac, rural, uninsured_adults, non_eng) are interpreted on the percentage-point scale. Each statement holds all other predictors in the model constant.</p>
+<ul>
+<li><p><strong>Rural:</strong> Holding the PCP flag, median household income, % uninsured adults, and % non-proficient in English constant, a 10 percentage-point increase in the share of a county’s population living in rural areas is associated with a change of -1.1 percentage points (95% CI: -1.2 to -1.0) in the mean flu vaccination rate among Medicare fee-for-service enrollees.</p></li>
+<li><p><strong>No PCP:</strong> Holding % rural, median household income, % uninsured adults, and % non-proficient in English constant, counties with no primary care physicians have a mean flu vaccination rate that differs by -6.1 percentage points (95% CI: -8.0 to -4.3) compared to counties with at least one primary care physician.</p></li>
+<li><p><strong>Median household income:</strong> Holding % rural, the PCP flag, % uninsured adults, and % non-proficient in English constant, a $10,000 increase in a county’s median household income is associated with a change of 1.6 percentage points (95% CI: 1.4 to 1.8) in the mean flu vaccination rate.</p></li>
+<li><p><strong>Uninsured adults:</strong> Holding % rural, the PCP flag, median household income, and % non-proficient in English constant, a 10 percentage-point increase in the share of adults under 65 without health insurance is associated with a change of -3.6 percentage points (95% CI: -4.3 to -2.9) in the mean flu vaccination rate.</p></li>
+<li><p><strong>Non-proficient in English:</strong> Holding % rural, the PCP flag, median household income, and % uninsured adults constant, a 1 percentage-point increase in the share of the population aged 5+ who speak English less than well is associated with a change of -0.4 percentage points (95% CI: -0.6 to -0.3) in the mean flu vaccination rate.</p></li>
+<li><p><strong>Intercept:</strong> The estimated mean flu vaccination rate is 39.5% for a hypothetical county with no rural population, at least one PCP, $0 median household income, no uninsured adults, and no residents with limited English proficiency. No county has $0 median income, so this is an extrapolation and has no practical meaning.</p></li>
+</ul>
+<p>All five predictors are statistically significant (p &lt; 0.001).</p>
+</section>
+</section>
+<section id="final-diagnostics" class="level2">
+<h2 class="anchored" data-anchor-id="final-diagnostics">Final diagnostics</h2>
+<p>Looks good, small left skew but that’s not a big deal.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">fitted</span>(bic_model), <span class="fu">resid</span>(bic_model),</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>       <span class="at">xlab =</span> <span class="st">"Fitted values"</span>, <span class="at">ylab =</span> <span class="st">"Residuals"</span>,</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>       <span class="at">main =</span> <span class="st">"Final model"</span>)</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="final_project_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qqnorm</span>(<span class="fu">resid</span>(bic_model), <span class="at">main =</span> <span class="st">"Q-Q: final model"</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">qqline</span>(<span class="fu">resid</span>(bic_model))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="final_project_files/figure-html/unnamed-chunk-10-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>df<span class="sc">$</span>flu_vac_1<span class="fl">.5</span> <span class="ot">&lt;-</span> df<span class="sc">$</span>flu_vac<span class="sc">^</span><span class="fl">1.5</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>fit_exp <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac_1<span class="fl">.5</span> <span class="sc">~</span> rural <span class="sc">+</span> no_pcp <span class="sc">+</span> income_10k <span class="sc">+</span> uninsured_adults <span class="sc">+</span> non_eng, df)</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fit_exp)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = flu_vac_1.5 ~ rural + no_pcp + income_10k + uninsured_adults + 
+    non_eng, data = df)
+
+Residuals:
+      Min        1Q    Median        3Q       Max 
+-0.287417 -0.045854  0.001766  0.046965  0.224446 
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       0.250681   0.008780  28.550  &lt; 2e-16 ***
+rural            -0.101918   0.004427 -23.021  &lt; 2e-16 ***
+no_pcp           -0.050412   0.008476  -5.948 3.03e-09 ***
+income_10k        0.015334   0.000906  16.926  &lt; 2e-16 ***
+uninsured_adults -0.341672   0.030189 -11.318  &lt; 2e-16 ***
+non_eng          -0.364167   0.062699  -5.808 6.99e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.06794 on 2954 degrees of freedom
+Multiple R-squared:  0.4249,    Adjusted R-squared:  0.4239 
+F-statistic: 436.5 on 5 and 2954 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(bic_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = flu_vac ~ rural + no_pcp + income_10k + uninsured_adults + 
+    non_eng, data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-0.32574 -0.04698  0.00549  0.05319  0.21794 
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       0.395305   0.009830  40.213  &lt; 2e-16 ***
+rural            -0.112812   0.004957 -22.760  &lt; 2e-16 ***
+no_pcp           -0.061209   0.009489  -6.451 1.30e-10 ***
+income_10k        0.016134   0.001014  15.906  &lt; 2e-16 ***
+uninsured_adults -0.360489   0.033798 -10.666  &lt; 2e-16 ***
+non_eng          -0.422384   0.070195  -6.017 1.99e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.07607 on 2954 degrees of freedom
+Multiple R-squared:  0.4087,    Adjusted R-squared:  0.4077 
+F-statistic: 408.4 on 5 and 2954 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">fitted</span>(fit_exp), <span class="fu">resid</span>(fit_exp),</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>       <span class="at">xlab =</span> <span class="st">"Fitted values"</span>, <span class="at">ylab =</span> <span class="st">"Residuals"</span>,</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>       <span class="at">main =</span> <span class="st">"Transformed model"</span>)</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">h =</span> <span class="dv">0</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="final_project_files/figure-html/unnamed-chunk-12-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qqnorm</span>(<span class="fu">resid</span>(fit_exp), <span class="at">main =</span> <span class="st">"Q-Q: transformed model"</span>)</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="fu">qqline</span>(<span class="fu">resid</span>(fit_exp))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="final_project_files/figure-html/unnamed-chunk-12-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="leverage" class="level1">
+<h1>Leverage</h1>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="fu">hatvalues</span>(bic_model)</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(df)          <span class="co"># number of countries</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="dv">6</span>          <span class="co"># number of coefficients (count the intercept!)</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">average_leverage =</span> p <span class="sc">/</span> n, <span class="at">flag_threshold =</span> <span class="dv">2</span> <span class="sc">*</span> p <span class="sc">/</span> n)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>average_leverage   flag_threshold 
+     0.002027027      0.004054054 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(h, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        93       2573       2523        181        331 
+0.03170377 0.03044406 0.02814353 0.02701520 0.02605596 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">halfnorm</span>(h, <span class="at">ylab =</span> <span class="st">"Leverage"</span>) <span class="co">#labs = df$name</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="final_project_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>df[<span class="fu">c</span>(<span class="dv">93</span>,<span class="dv">2573</span>),]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     fips state_fips              name state flu_vac     rural pcp_ratio no_pcp
+93     23          4 Santa Cruz County    AZ    0.31 0.5978938  2660.167      0
+2573  427         48      Starr County    TX    0.27 0.2859527  3885.235      0
+     income_10k some_college uninsured_adults   non_eng flu_vac_1.5
+93       5.2400    0.5977714        0.2179640 0.2241616   0.1726007
+2573     3.8824    0.5066332        0.3259007 0.2313151   0.1402961</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># high uninsured adults, high non-english</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="outliers" class="level1">
+<h1>Outliers</h1>
+<p>Studentized residuals re-estimate the error SD without each observation, so a big outlier cannot dilute its own evidence. With 50 countries we examine the biggest of 50 residuals, so we use the Bonferroni-corrected cutoff.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>rst <span class="ot">&lt;-</span> <span class="fu">rstudent</span>(bic_model)</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(<span class="fu">abs</span>(rst), <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    1150       67     1592 
+4.301609 4.145923 3.974569 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="fu">qt</span>(<span class="dv">1</span> <span class="sc">-</span> <span class="fl">0.05</span> <span class="sc">/</span> (<span class="dv">2</span> <span class="sc">*</span> n), <span class="at">df =</span> n <span class="sc">-</span> p <span class="sc">-</span> <span class="dv">1</span>)   <span class="co"># Bonferroni critical value</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 4.309568</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>df[<span class="dv">1592</span>,]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     fips state_fips         name state flu_vac rural pcp_ratio no_pcp
+1592   57         31 Dundy County    NE    0.04     1     817.5      0
+     income_10k some_college uninsured_adults      non_eng flu_vac_1.5
+1592     5.5818     0.793956       0.08567931 0.0005959476       0.008</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co">#all on the low end of vaccination rate</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="influence" class="level1">
+<h1>Influence</h1>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>ck <span class="ot">&lt;-</span> <span class="fu">cooks.distance</span>(bic_model)</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sort</span>(ck, <span class="at">decreasing =</span> <span class="cn">TRUE</span>)[<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>      2615       1656        279 
+0.02110355 0.01857829 0.01713883 </code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">halfnorm</span>(ck, <span class="dv">3</span>, <span class="at">ylab =</span> <span class="st">"Cook's distance"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="final_project_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>df[<span class="fu">c</span>(<span class="dv">2615</span>, <span class="dv">1656</span>, <span class="dv">279</span>),]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     fips state_fips            name state flu_vac rural pcp_ratio no_pcp
+2615    9         49  Daggett County    UT    0.51     1  2102.502      1
+1656   11         32   Eureka County    NV    0.12     1  2102.502      1
+279   111          8 San Juan County    CO    0.51     1  2102.502      1
+     income_10k some_college uninsured_adults     non_eng flu_vac_1.5
+2615     6.5231    0.6148148       0.08413002 0.009803922  0.36421285
+1656     8.1661    0.5437262       0.08579088 0.000000000  0.04156922
+279     10.2689    0.8346774       0.11764706 0.037257824  0.36421285</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>df2 <span class="ot">&lt;-</span> df[<span class="sc">-</span><span class="fu">c</span>(<span class="dv">2615</span>, <span class="dv">1656</span>, <span class="dv">279</span>),]</span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>fit_minus <span class="ot">&lt;-</span> <span class="fu">lm</span>(flu_vac <span class="sc">~</span> rural <span class="sc">+</span> no_pcp <span class="sc">+</span> income_10k <span class="sc">+</span> uninsured_adults <span class="sc">+</span> non_eng, df2)</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(fit_minus)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = flu_vac ~ rural + no_pcp + income_10k + uninsured_adults + 
+    non_eng, data = df2)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-0.32547 -0.04696  0.00549  0.05315  0.20477 
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       0.395753   0.009811  40.339  &lt; 2e-16 ***
+rural            -0.113062   0.004943 -22.873  &lt; 2e-16 ***
+no_pcp           -0.064201   0.009660  -6.646 3.57e-11 ***
+income_10k        0.016086   0.001013  15.887  &lt; 2e-16 ***
+uninsured_adults -0.359576   0.033700 -10.670  &lt; 2e-16 ***
+non_eng          -0.427604   0.069991  -6.109 1.13e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.07583 on 2951 degrees of freedom
+Multiple R-squared:  0.4109,    Adjusted R-squared:  0.4099 
+F-statistic: 411.6 on 5 and 2951 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(bic_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = flu_vac ~ rural + no_pcp + income_10k + uninsured_adults + 
+    non_eng, data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-0.32574 -0.04698  0.00549  0.05319  0.21794 
+
+Coefficients:
+                  Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)       0.395305   0.009830  40.213  &lt; 2e-16 ***
+rural            -0.112812   0.004957 -22.760  &lt; 2e-16 ***
+no_pcp           -0.061209   0.009489  -6.451 1.30e-10 ***
+income_10k        0.016134   0.001014  15.906  &lt; 2e-16 ***
+uninsured_adults -0.360489   0.033798 -10.666  &lt; 2e-16 ***
+non_eng          -0.422384   0.070195  -6.017 1.99e-09 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.07607 on 2954 degrees of freedom
+Multiple R-squared:  0.4087,    Adjusted R-squared:  0.4077 
+F-statistic: 408.4 on 5 and 2954 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<p>Decision: don’t worry about it, doesn’t really change much and they seem like legit counties</p>
 </section>
 
 </main>

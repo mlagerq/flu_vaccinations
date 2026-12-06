@@ -98,6 +98,49 @@ summary(bic_model)
 summary(df)
 ```
 
+## Final model coefficients
+```{r}
+broom::tidy(bic_model, conf.int = TRUE) |>
+  dplyr::transmute(
+    Term = term,
+    Estimate = estimate,
+    `Std. Error` = std.error,
+    `95% CI` = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+    `p-value` = format.pval(p.value, digits = 3, eps = 0.001)
+  ) |>
+  knitr::kable(digits = 3, align = "lrrcr")
+```
+
+```{r}
+#| echo: false
+# helper for inline interpretations: estimate and 95% CI in percentage points,
+# for a change of `scale` units in the predictor
+ci_bic <- confint(bic_model)
+pp <- function(term, scale = 1) {
+  sprintf("%.1f percentage points (95%% CI: %.1f to %.1f)",
+          100 * scale * coef(bic_model)[[term]],
+          100 * scale * ci_bic[term, 1],
+          100 * scale * ci_bic[term, 2])
+}
+```
+
+### Interpretations
+All variables measured as proportions (flu_vac, rural, uninsured_adults, non_eng) are interpreted on the percentage-point scale. Each statement holds all other predictors in the model constant.
+
+- **Rural:** Holding the PCP flag, median household income, % uninsured adults, and % non-proficient in English constant, a 10 percentage-point increase in the share of a county's population living in rural areas is associated with an average change of `r pp("rural", 0.1)` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **No PCP:** Holding % rural, median household income, % uninsured adults, and % non-proficient in English constant, counties with no primary care physicians have a flu vaccination rate that differs on average by `r pp("no_pcp")` compared to counties with at least one primary care physician.
+
+- **Median household income:** Holding % rural, the PCP flag, % uninsured adults, and % non-proficient in English constant, a \$10,000 increase in a county's median household income is associated with an average change of `r pp("income_10k")` in flu vaccination rate.
+
+- **Uninsured adults:** Holding % rural, the PCP flag, median household income, and % non-proficient in English constant, a 10 percentage-point increase in the share of adults under 65 without health insurance is associated with an average change of `r pp("uninsured_adults", 0.1)` in flu vaccination rate.
+
+- **Non-proficient in English:** Holding % rural, the PCP flag, median household income, and % uninsured adults constant, a 10 percentage-point increase in the share of the population aged 5+ who speak English less than well is associated with an average change of `r pp("non_eng", 0.1)` in flu vaccination rate.
+
+- **Intercept:** The estimated average flu vaccination rate is `r sprintf("%.1f%%", 100 * coef(bic_model)[["(Intercept)"]])` for a hypothetical county with no rural population, at least one PCP, \$0 median household income, no uninsured adults, and no residents with limited English proficiency. No county has \$0 median income, so this is an extrapolation and has no practical meaning.
+
+All five predictors are statistically significant (p < 0.001), but p-values are optimistic because they were chosen through backward selection.
+
 ## Final diagnostics
 Looks good, small left skew but that's not a big deal.
 ```{r}
