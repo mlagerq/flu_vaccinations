@@ -13,6 +13,7 @@ library(tidyverse)
 library(dplyr)
 library(ggplot2)
 library(patchwork)
+library(faraway)
 
 # load most recent County Health Rankings data
 final_data <- read.csv("flu_vac_data.csv") # dataset created in eda_memo
@@ -96,3 +97,118 @@ bic_model <- step(full, direction = "backward", k = log(n))
 summary(bic_model)
 summary(df)
 ```
+
+## Final model coefficients
+```{r}
+broom::tidy(bic_model, conf.int = TRUE) |>
+  dplyr::transmute(
+    Term = term,
+    Estimate = estimate,
+    `Std. Error` = std.error,
+    `95% CI` = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+    `p-value` = format.pval(p.value, digits = 3, eps = 0.001)
+  ) |>
+  knitr::kable(digits = 3, align = "lrrcr")
+```
+
+```{r}
+#| echo: false
+# helper for inline interpretations: estimate and 95% CI in percentage points,
+# for a change of `scale` units in the predictor
+ci_bic <- confint(bic_model)
+pp <- function(term, scale = 1) {
+  sprintf("%.1f percentage points (95%% CI: %.1f to %.1f)",
+          100 * scale * coef(bic_model)[[term]],
+          100 * scale * ci_bic[term, 1],
+          100 * scale * ci_bic[term, 2])
+}
+```
+
+### Interpretations
+All variables measured as proportions (flu_vac, rural, uninsured_adults, non_eng) are interpreted on the percentage-point scale. Each statement holds all other predictors in the model constant.
+
+- **Rural:** Holding the PCP flag, median household income, % uninsured adults, and % non-proficient in English constant, a 10 percentage-point increase in the share of a county's population living in rural areas is associated with an average change of `r pp("rural", 0.1)` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **No PCP:** Holding % rural, median household income, % uninsured adults, and % non-proficient in English constant, counties with no primary care physicians have a flu vaccination rate that differs on average by `r pp("no_pcp")` compared to counties with at least one primary care physician.
+
+- **Median household income:** Holding % rural, the PCP flag, % uninsured adults, and % non-proficient in English constant, a \$10,000 increase in a county's median household income is associated with an average change of `r pp("income_10k")` in flu vaccination rate.
+
+- **Uninsured adults:** Holding % rural, the PCP flag, median household income, and % non-proficient in English constant, a 10 percentage-point increase in the share of adults under 65 without health insurance is associated with an average change of `r pp("uninsured_adults", 0.1)` in flu vaccination rate.
+
+- **Non-proficient in English:** Holding % rural, the PCP flag, median household income, and % uninsured adults constant, a 10 percentage-point increase in the share of the population aged 5+ who speak English less than well is associated with an average change of `r pp("non_eng", 0.1)` in flu vaccination rate.
+
+- **Intercept:** The estimated average flu vaccination rate is `r sprintf("%.1f%%", 100 * coef(bic_model)[["(Intercept)"]])` for a hypothetical county with no rural population, at least one PCP, \$0 median household income, no uninsured adults, and no residents with limited English proficiency. No county has \$0 median income, so this is an extrapolation and has no practical meaning.
+
+All five predictors are statistically significant (p < 0.001), but p-values are optimistic because they were chosen through backward selection.
+
+## Final diagnostics
+Looks good, small left skew but that's not a big deal.
+```{r}
+plot(fitted(bic_model), resid(bic_model),
+       xlab = "Fitted values", ylab = "Residuals",
+       main = "Final model")
+abline(h = 0, lty = 2)
+
+qqnorm(resid(bic_model), main = "Q-Q: final model")
+qqline(resid(bic_model))
+```
+```{r}
+df$flu_vac_1.5 <- df$flu_vac^1.5
+fit_exp <- lm(flu_vac_1.5 ~ rural + no_pcp + income_10k + uninsured_adults + non_eng, df)
+summary(fit_exp)
+summary(bic_model)
+```
+```{r}
+plot(fitted(fit_exp), resid(fit_exp),
+       xlab = "Fitted values", ylab = "Residuals",
+       main = "Transformed model")
+abline(h = 0, lty = 2)
+
+qqnorm(resid(fit_exp), main = "Q-Q: transformed model")
+qqline(resid(fit_exp))
+```
+# Leverage
+```{r}
+h <- hatvalues(bic_model)
+
+n <- nrow(df)          # number of countries
+p <- 6          # number of coefficients (count the intercept!)
+c(average_leverage = p / n, flag_threshold = 2 * p / n)
+
+sort(h, decreasing = TRUE)[1:5]
+
+halfnorm(h, ylab = "Leverage") #labs = df$name
+df[c(93,2573),]
+# high uninsured adults, high non-english
+```
+
+# Outliers
+Studentized residuals re-estimate the error SD without each observation, so a
+big outlier cannot dilute its own evidence. With 50 countries we examine the
+biggest of 50 residuals, so we use the Bonferroni-corrected cutoff.
+
+```{r}
+#| eval: true
+rst <- rstudent(bic_model)
+sort(abs(rst), decreasing = TRUE)[1:3]
+
+qt(1 - 0.05 / (2 * n), df = n - p - 1)   # Bonferroni critical value
+
+df[1592,]
+#all on the low end of vaccination rate
+```
+# Influence
+```{r}
+ck <- cooks.distance(bic_model)
+sort(ck, decreasing = TRUE)[1:3]
+halfnorm(ck, 3, ylab = "Cook's distance")
+
+df[c(2615, 1656, 279),]
+```
+```{r}
+df2 <- df[-c(2615, 1656, 279),]
+fit_minus <- lm(flu_vac ~ rural + no_pcp + income_10k + uninsured_adults + non_eng, df2)
+summary(fit_minus)
+summary(bic_model)
+```
+Decision: don't worry about it, doesn't really change much and they seem like legit counties 
