@@ -1,0 +1,232 @@
+---
+title: "Explaining County-Level Influenza Vaccination Rates"
+author: "Megan Lagerquist & Joe DeMattia"
+date: today
+bibliography: references.bib
+format:
+  typst:
+    papersize: us-letter
+    fontsize: 12pt
+    margin:
+      x: 1in
+      y: 1in
+    section-numbering: "1."
+    citeproc: true
+  # If rendering fails with "unknown format typst", your Quarto is older than
+  # 1.4. Update Quarto (recommended), or delete the typst block above and use:
+  # pdf: default
+execute:
+  echo: false
+  warning: false
+  message: false
+fig-width: 6
+fig-height: 3.5
+fig-format: png
+fig-dpi: 300
+knitr:
+  opts_chunk:
+    out.width: "85%"
+---
+
+<!--
+HOW TO USE THIS TEMPLATE (this comment does not appear in the PDF)
+
+0. Before you edit anything, click Render on the template as it is and check
+   that the PDF matches the example. The template uses tidyverse and NHANES
+   (as in class) plus broom, which may be new to you. If R says a package is
+   missing, run this once in the R Console (not in this file):
+       install.packages(c("tidyverse", "broom", "NHANES"))
+1. All code goes in the chunks near the top: `setup` (packages, data, cleaning)
+   and `analysis` (models, tests, saved results). Paste in the code you already
+   wrote for the EDA memo and the presentation.
+2. Save every number you plan to quote as a named object in a chunk, for
+   example `b_age <- coef(fit2)["age"]`.
+3. In the text, never type a number you read off R output. Write it with
+   inline R code instead: a backtick, the letter r, a space, the expression,
+   and a closing backtick (this note cannot show one, because Quarto would
+   run it). See it in action in the first paragraph of the Results section:
+   the inline code that quotes b_age in this file becomes 0.45 in the PDF.
+   Quarto runs the chunks first and then fills in the text, so the only
+   rule is DEFINE BEFORE USE: an object must be created in a chunk above the
+   sentence that quotes it.
+4. Tables and figures come from chunks too. Give each a label (`tbl-...` or
+   `fig-...`) and a caption, and refer to them in the text as @tbl-coef or
+   @fig-resid.
+5. Code is hidden in the report (`echo: false` above). The Appendix reprints
+   every chunk automatically, so you never keep a second copy of your code.
+6. Only the numbers update by themselves. When you change a model (add or
+   drop a variable, transform the outcome), reread the sentences and the
+   table and figure captions that describe it: wording such as "holding BMI
+   and gender fixed" or a caption that lists the predictors will not change
+   unless you edit it.
+7. Sections 1-4 must fit in 8 pages. Check the page count after every render.
+   The appendix starts on a new page and has no page limit.
+8. Replace the demo analysis (NHANES systolic blood pressure) and all of the
+   demo text with your own. Delete this comment when you are done.
+-->
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(broom)
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(faraway)
+
+theme_set(theme_minimal(base_size = 14))
+
+# Formatting helpers for inline numbers
+fmt <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+fmt_p <- function(p) {
+  if (p < 0.001) return("p < 0.001")
+  paste("p =", fmt(p, 3))
+}
+pp <- function(term, scale = 1, model=bic_model) {
+  ci = confint(model)
+  sprintf("%.1f percentage points (95%% CI: %.1f to %.1f)",
+          100 * scale * coef(model)[[term]],
+          100 * scale * ci[term, 1],
+          100 * scale * ci[term, 2])
+}
+
+# Data: replace with your own dataset and cleaning steps
+chr2022_raw <- read.csv("analytic_data2025.csv") # data from 2022
+sup2023_raw <- read.csv("analytic_supplement_20260325.csv") # data from 2023
+n_raw_22 <- nrow(chr2022_raw)
+n_raw_23 <- nrow(sup2023_raw)
+
+final_data <- read.csv("flu_vac_data.csv")
+n_used <- nrow(final_data)
+df <- final_data |> 
+  select(fips, state_fips, name, state, flu_vac, rural, pcp_ratio, no_pcp, income_10k, 
+         some_college, uninsured_adults, non_eng = Non_Proficient_English)
+```
+
+```{r}
+#| label: analysis
+full <- lm(flu_vac ~ rural + pcp_ratio + no_pcp + income_10k + some_college + uninsured_adults + non_eng, df)
+n <- nrow(df)
+bic_model <- step(full, direction = "backward", k = log(n), trace = 0)
+
+coefs <- tidy(bic_model, conf.int = TRUE)
+
+# Single numbers quoted in the text
+r2_bic <- glance(bic_model)$r.squared
+r2_bic_pct <- fmt(100 * r2_bic, 1)
+pp_rural      <- pp("rural", 0.1)
+pp_no_pcp     <- pp("no_pcp")
+pp_income     <- pp("income_10k")
+pp_uninsured  <- pp("uninsured_adults", 0.1)
+pp_non_eng    <- pp("non_eng", 0.1)
+intercept_pct <- sprintf("%.1f%%", 100 * coef(bic_model)[["(Intercept)"]])
+
+# Model comparison: backward selection (descriptive, no post-selection test)
+step_path       <- bic_model$anova   # BIC at each step (step() labels it "AIC")
+bic_full        <- first(step_path$AIC)
+bic_final       <- last(step_path$AIC)
+adjr2_full      <- glance(full)$adj.r.squared
+adjr2_final     <- glance(bic_model)$adj.r.squared
+bic_full_fmt    <- fmt(bic_full, 1)
+bic_final_fmt   <- fmt(bic_final, 1)
+adjr2_full_pct  <- fmt(100 * adjr2_full, 1)
+adjr2_final_pct <- fmt(100 * adjr2_final, 1)
+```
+
+# Introduction
+
+This study seeks to explain county-level variation in annual influenza vaccination rates among Medicare fee-for-service enrollees. The majority of this population is adults over the age of 65, which is a high risk group for influenza mortality. Older adults account for 70-85% of flu-related deaths annually [@cdc_flu65].
+
+We use publicly available data from County Health Rankings. The flu vaccination rate among Medicare enrollees and the county rate of uninsured adults under 65 come from the year 2023 [@chr2026supp]. All other variables come from the year 2022 [@chr2025].
+
+The original data sets include `r n_raw_22` US counties from 2022 and `r n_raw_23` US counties from 2023.
+
+# Methods
+
+After removing counties missing any model variable, `r n_used` US counties remain. We fit a full multiple linear regression of flu vaccination rate (%) on percent rural, primary care physician ratio (population/PCPs), presence of a primary care physician (1 = no PCP), median household income (per $10k), percent with some college education, percent of adults under 65 without health insurance, and percent of residents not proficient in English. We perform backward selection using the BIC penalty and drop college education and PCP ratio from the final model. Diagnostics use residual plots, Box Cox analysis, and identification of influential points.
+
+# Results
+
+Backward selection using BIC removed percent with some college education and the primary care physician ratio from the full model, lowering BIC from `r bic_full_fmt` to `r bic_final_fmt`. Adjusted R² changed only from `r adjr2_full_pct`% to `r adjr2_final_pct`%, so the simpler model has a negligible loss of explanatory power.
+
+@tbl-coef shows the fitted multiple regression.
+
+All variables measured as proportions (flu_vac, rural, uninsured_adults, non_eng) are interpreted on the percentage-point scale.
+
+- **Rural:** Holding the PCP flag, median household income, % uninsured adults, and % non-proficient in English constant, a 10 percentage-point increase in the share of a county's population living in rural areas is associated with an average change of `r pp_rural` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **No PCP:** Holding % rural, median household income, % uninsured adults, and % non-proficient in English constant, counties with no primary care physicians have a flu vaccination rate that differs on average by `r pp_no_pcp` compared to counties with at least one primary care physician among Medicare fee-for-service enrollees.
+
+- **Median household income:** Holding % rural, the PCP flag, % uninsured adults, and % non-proficient in English constant, a \$10,000 increase in a county's median household income is associated with an average change of `r pp_income` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **Uninsured adults:** Holding % rural, the PCP flag, median household income, and % non-proficient in English constant, a 10 percentage-point increase in the share of adults under 65 without health insurance is associated with an average change of `r pp_uninsured` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **Non-proficient in English:** Holding % rural, the PCP flag, median household income, and % uninsured adults constant, a 10 percentage-point increase in the share of the population aged 5+ who speak English less than well is associated with an average change of `r pp_non_eng` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **Intercept:** The estimated average flu vaccination rate is `r intercept_pct` for a hypothetical county with no rural population, at least one PCP, \$0 median household income, no uninsured adults, and no residents with limited English proficiency. No county has \$0 median income, so this is an extrapolation and has no practical meaning.
+
+All five predictors are statistically significant (p < 0.001), but p-values are optimistic because they were chosen through backward selection.
+
+The model explains `r r2_bic_pct`% of the variation in county-level flu vaccination rate among Medicare fee-for-service enrollees.
+
+```{r}
+#| label: tbl-coef
+#| tbl-cap: "Multiple linear regression of flu vaccination rate on % rural, the PCP flag, median household income, % non-proficient in English, and % uninsured adults."
+
+coefs |>
+  select(term, estimate, std.error, conf.low, conf.high, p.value) |>
+  mutate(p.value = format.pval(p.value, eps = 0.001, digits = 2)) |>
+  knitr::kable(
+    digits = 2,
+    col.names = c("Term", "Estimate", "SE",
+                  "95% CI low", "95% CI high", "p-value")
+  )
+```
+
+```{r}
+#| label: fig-resid
+#| fig-cap: "Residuals versus fitted values for the multiple regression model."
+augment(bic_model) |>
+  ggplot(aes(.fitted, .resid)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(se = FALSE) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(x = "Fitted flu vaccination rate (%)", y = "Residual (%)")
+```
+
+@fig-resid shows the residuals against the fitted values. Describe what you
+see (curvature, a funnel shape, outliers) and what you did about it.
+
+# Discussion
+
+Interpret the findings for a public health audience, then state the
+limitations: the data are cross-sectional, so associations are not causal
+effects; unmeasured confounders such as diet or medication use may explain
+part of the age gradient; and note anything the diagnostics revealed.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+{{< pagebreak >}}
+
+# Appendix A: Code {.unnumbered}
+
+```{r}
+#| ref.label: !expr knitr::all_labels()
+#| echo: true
+#| eval: false
+```
+
+# Appendix B: Additional output {.unnumbered}
+
+Optional: full model summaries, extra diagnostic plots, sensitivity analyses.
+
+# Appendix C: AI-use statement {.unnumbered}
+
+Following the course AI policy, describe which AI tools you used, for which
+tasks, and how you verified the output. If you used none, say so.
+
+Claude Code was used to report BIC variables relevant to the model comparison. It also created another helper function for displaying percentages. We checked the raw tables from BIC and coefficients to confirm that the AI output matched and edited the function to pass in the model rather than assuming the global model variable was available.
