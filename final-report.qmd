@@ -194,9 +194,7 @@ augment(bic_model) |>
   geom_hline(yintercept = 0, linetype = "dashed") +
   labs(x = "Fitted flu vaccination rate (%)", y = "Residual (%)")
 ```
-
-@fig-resid shows the residuals against the fitted values. Describe what you
-see (curvature, a funnel shape, outliers) and what you did about it.
+@fig-resid shows no significant curvature across its range where most of the counties lie since the smooth line stays close to zero. Looking at the extremes the line starts to depart from zero in opposite directions. For the lowest fitted values the line starts to sit slightly above zero while for the highest it sits slightly below. Within these regions there are fewer countries so this pattern is less certain. There is no funnel shape visible which is a positive sign and the narrower spread at each extreme reflects the smaller number of observations are those levels. Some residuals extend further below zero when compared to above, which suggests some counties may have lower vaccination rates. This is not surprising as flu vaccination rates had a slightly left skew and this is how it is reflected within the model. We kept this model as there we not any major violations and since the goal was explanation, we felt as if fixing the slight left skew, or removing slight outliars would reduce interpretability and remove real counties with realistic data. 
 
 # Discussion
 
@@ -204,6 +202,14 @@ Interpret the findings for a public health audience, then state the
 limitations: the data are cross-sectional, so associations are not causal
 effects; unmeasured confounders such as diet or medication use may explain
 part of the age gradient; and note anything the diagnostics revealed.
+
+County-level flu vaccination within Medicare fee-for-service enrollees was associated with rurality, presence of primary care providers, household income, uninsurance rates and lack of English proficiency. Holding other factors constant, vaccination rates on average tended to be lower in more rural counties, lower in counties with no primary care physician, slightly higher in higher income counties, lower where more adults were uninsured and lower where more residents had no English proficiency. Together these factors explained `r r2_bic_pct`% of the variation in county-level flu vaccination rate among Medicare fee-for-service enrollees. 
+
+These patterns can help future public health work decide where to investigate the barriers to vaccination such as transportation, clinic access, and language barriers. (I think add sentence here or in limitations explaining the uninsured bc not medicare enrollees)
+
+The study has several limitations first being that the data is cross-sectional so these are not casual effects but instead are associations that can be effected by other unmeasured factors. In the future or if we had a different data set with these variables we would have liked to include variables such as political leaning/vaccine attitudes, race, and local effort of outreach as intuitively these all seem like candidates that can effect a counties vaccination rate. Another limitation is that county-level results should not be applied or used to predict for individuals, the goal of this project is explanatory and should not be used to generalize other groups. Counties with missing data were also excluded which may add bias to our results if those excluded results differ from those that were included. Backwards selection was also used so our p-values are likely optimistic. 
+
+
 
 # References {.unnumbered}
 

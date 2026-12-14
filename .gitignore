@@ -2,3 +2,9 @@
 .Rhistory
 .RData
 .Ruserdata
+
+# Quarto render output (images, JS/CSS) and R scratch files
+*_files/
+*.png
+Rplots.pdf
+/.quarto/
