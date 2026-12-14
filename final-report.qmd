@@ -1,6 +1,6 @@
 ---
-title: "Your Report Title: A Clear Statement of the Question"
-author: "Partner One and Partner Two"
+title: "Explaining County-Level Influenza Vaccination Rates"
+author: "Megan Lagerquist & Joe DeMattia"
 date: today
 format:
   typst:
@@ -67,7 +67,12 @@ HOW TO USE THIS TEMPLATE (this comment does not appear in the PDF)
 #| label: setup
 library(tidyverse)
 library(broom)
-library(NHANES)
+library(tidyverse)
+library(dplyr)
+library(ggplot2)
+library(patchwork)
+library(faraway)
+
 theme_set(theme_minimal(base_size = 14))
 
 # Formatting helpers for inline numbers
@@ -76,72 +81,97 @@ fmt_p <- function(p) {
   if (p < 0.001) return("p < 0.001")
   paste("p =", fmt(p, 3))
 }
+pp <- function(term, scale = 1, model=bic_model) {
+  ci = confint(model)
+  sprintf("%.1f percentage points (95%% CI: %.1f to %.1f)",
+          100 * scale * coef(model)[[term]],
+          100 * scale * ci[term, 1],
+          100 * scale * ci[term, 2])
+}
 
 # Data: replace with your own dataset and cleaning steps
-nhanes_adults <- NHANES |>
-  filter(SurveyYr == "2011_12", Age >= 20) |>
-  distinct(ID, .keep_all = TRUE) |>
-  select(id = ID, age = Age, gender = Gender, bmi = BMI, bp_sys = BPSysAve)
+chr2022_raw <- read.csv("analytic_data2025.csv") # data from 2022
+sup2023_raw <- read.csv("analytic_supplement_20260325.csv") # data from 2023
+n_raw_22 <- nrow(chr2022_raw)
+n_raw_23 <- nrow(sup2023_raw)
 
-analytic <- nhanes_adults |> drop_na(bp_sys, age, bmi, gender)
-n_raw <- nrow(nhanes_adults)
-n_used <- nrow(analytic)
+final_data <- read.csv("flu_vac_data.csv")
+n_used <- nrow(final_data)
+df <- final_data |> 
+  select(fips, state_fips, name, state, flu_vac, rural, pcp_ratio, no_pcp, income_10k, 
+         some_college, uninsured_adults, non_eng = Non_Proficient_English)
 ```
 
 ```{r}
 #| label: analysis
-fit1 <- lm(bp_sys ~ age, data = analytic)
-fit2 <- lm(bp_sys ~ age + bmi + gender, data = analytic)
+full <- lm(flu_vac ~ rural + pcp_ratio + no_pcp + income_10k + some_college + uninsured_adults + non_eng, df)
+n <- nrow(df)
+bic_model <- step(full, direction = "backward", k = log(n), trace = 0)
 
-coefs <- tidy(fit2, conf.int = TRUE)
+coefs <- tidy(bic_model, conf.int = TRUE)
 
 # Single numbers quoted in the text
-row_age <- coefs |> filter(term == "age")
-b_age  <- row_age$estimate
-ci_age <- c(row_age$conf.low, row_age$conf.high)
-p_age  <- row_age$p.value
-row_bmi <- coefs |> filter(term == "bmi")
-b_bmi  <- row_bmi$estimate
-ci_bmi <- c(row_bmi$conf.low, row_bmi$conf.high)
-r2_fit2 <- glance(fit2)$r.squared
+r2_bic <- glance(bic_model)$r.squared
+r2_bic_pct <- fmt(100 * r2_bic, 1)
+pp_rural      <- pp("rural", 0.1)
+pp_no_pcp     <- pp("no_pcp")
+pp_income     <- pp("income_10k")
+pp_uninsured  <- pp("uninsured_adults", 0.1)
+pp_non_eng    <- pp("non_eng", 0.1)
+intercept_pct <- sprintf("%.1f%%", 100 * coef(bic_model)[["(Intercept)"]])
 
-# Model comparison: does adding BMI and gender improve on age alone?
-cmp <- anova(fit1, fit2)
-cmp_F <- cmp$F[2]
-cmp_p <- cmp$`Pr(>F)`[2]
-cmp_df <- cmp$Df[2]
+# Model comparison: backward selection (descriptive, no post-selection test)
+step_path       <- bic_model$anova   # BIC at each step (step() labels it "AIC")
+bic_full        <- first(step_path$AIC)
+bic_final       <- last(step_path$AIC)
+adjr2_full      <- glance(full)$adj.r.squared
+adjr2_final     <- glance(bic_model)$adj.r.squared
+bic_full_fmt    <- fmt(bic_full, 1)
+bic_final_fmt   <- fmt(bic_final, 1)
+adjr2_full_pct  <- fmt(100 * adjr2_full, 1)
+adjr2_final_pct <- fmt(100 * adjr2_final, 1)
 ```
 
 # Introduction
 
-State the public health question, why it matters, and the data source. In
-this demo we ask how systolic blood pressure varies with age among US adults,
-using the 2011-2012 wave of the National Health and Nutrition Examination
-Survey (NHANES), which includes `r n_raw` adults aged 20 and older.
+This study seeks to explain county-level variation in annual influenza vaccination rates among Medicare fee-for-service enrollees. The majority of this population is adults over the age of 65, which is a high risk group for influenza mortality. Older adults account for 70-85% of flu-related deaths annually  (https://www.cdc.gov/flu/highrisk/65over.htm).
+
+We use publicly available data from County Health Rankings. The flu vaccination rate among Medicare enrollees and the county rate of uninsured adults under 65 come from the year 2023 (CHR Supplemental Data 2026). All other variables come from the year 2022 (CHR Data 2025). [link]
+
+The original data sets include `r n_raw_22` US counties from 2022 and `r n_raw_23` US counties from 2023.
 
 # Methods
 
-Describe the analytic sample, the outcome and predictors with units, every
-model you fit, and why. After removing respondents missing any model
-variable, `r n_used` adults remain. We fit a simple model with age alone and a
-multiple linear regression of systolic blood pressure (mmHg) on age (years),
-body mass index (kg/m^2) and gender, and compare the two with a partial F
-test. Diagnostics use residual plots.
+After removing counties missing any model variable, `r n_used` US counties remain. We fit a full multiple linear regression of flu vaccination rate (%) on percent rural, primary care physician ratio (population/PCPs), presence of a primary care physician (1 = no PCP), median household income (per $10k), percent with some college education, percent of adults under 65 without health insurance, and percent of residents not proficient in English. We perform backward selection using the BIC penalty and drop college education and PCP ratio from the final model. Diagnostics use residual plots, Box Cox analysis, and identification of influential points.
 
 # Results
 
-@tbl-coef shows the fitted multiple regression. Holding BMI and gender fixed,
-each additional year of age is associated with a `r fmt(b_age)` mmHg higher
-average systolic blood pressure (95% CI `r fmt(ci_age[1])` to
-`r fmt(ci_age[2])`, `r fmt_p(p_age)`). Holding age and gender fixed, each
-additional unit of BMI is associated with a `r fmt(b_bmi)` mmHg higher
-average systolic blood pressure (95% CI `r fmt(ci_bmi[1])` to
-`r fmt(ci_bmi[2])`). The model explains `r fmt(100 * r2_fit2, 1)`% of the
-variation in systolic blood pressure.
+Backward selection using BIC removed percent with some college education and the primary care physician ratio from the full model, lowering BIC from `r bic_full_fmt` to `r bic_final_fmt`. Adjusted R² changed only from `r adjr2_full_pct`% to `r adjr2_final_pct`%, so the simpler model has a negligible loss of explanatory power.
+
+@tbl-coef shows the fitted multiple regression.
+
+All variables measured as proportions (flu_vac, rural, uninsured_adults, non_eng) are interpreted on the percentage-point scale.
+
+- **Rural:** Holding the PCP flag, median household income, % uninsured adults, and % non-proficient in English constant, a 10 percentage-point increase in the share of a county's population living in rural areas is associated with an average change of `r pp_rural` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **No PCP:** Holding % rural, median household income, % uninsured adults, and % non-proficient in English constant, counties with no primary care physicians have a flu vaccination rate that differs on average by `r pp_no_pcp` compared to counties with at least one primary care physician among Medicare fee-for-service enrollees.
+
+- **Median household income:** Holding % rural, the PCP flag, % uninsured adults, and % non-proficient in English constant, a \$10,000 increase in a county's median household income is associated with an average change of `r pp_income` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **Uninsured adults:** Holding % rural, the PCP flag, median household income, and % non-proficient in English constant, a 10 percentage-point increase in the share of adults under 65 without health insurance is associated with an average change of `r pp_uninsured` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **Non-proficient in English:** Holding % rural, the PCP flag, median household income, and % uninsured adults constant, a 10 percentage-point increase in the share of the population aged 5+ who speak English less than well is associated with an average change of `r pp_non_eng` in flu vaccination rate among Medicare fee-for-service enrollees.
+
+- **Intercept:** The estimated average flu vaccination rate is `r intercept_pct` for a hypothetical county with no rural population, at least one PCP, \$0 median household income, no uninsured adults, and no residents with limited English proficiency. No county has \$0 median income, so this is an extrapolation and has no practical meaning.
+
+All five predictors are statistically significant (p < 0.001), but p-values are optimistic because they were chosen through backward selection.
+
+The model explains `r r2_bic_pct`% of the variation in county-level flu vaccination rate among Medicare fee-for-service enrollees.
 
 ```{r}
 #| label: tbl-coef
-#| tbl-cap: "Multiple linear regression of systolic blood pressure (mmHg) on age, BMI and gender."
+#| tbl-cap: "Multiple linear regression of flu vaccination rate on % rural, the PCP flag, median household income, % non-proficient in English, and % uninsured adults."
+
 coefs |>
   select(term, estimate, std.error, conf.low, conf.high, p.value) |>
   mutate(p.value = format.pval(p.value, eps = 0.001, digits = 2)) |>
@@ -152,19 +182,15 @@ coefs |>
   )
 ```
 
-Adding BMI and gender to the age-only model improves the fit
-(F = `r fmt(cmp_F)` on `r cmp_df` and `r fit2$df.residual` degrees of
-freedom, `r fmt_p(cmp_p)`).
-
 ```{r}
 #| label: fig-resid
 #| fig-cap: "Residuals versus fitted values for the multiple regression model."
-augment(fit2) |>
+augment(bic_model) |>
   ggplot(aes(.fitted, .resid)) +
   geom_point(alpha = 0.3) +
   geom_smooth(se = FALSE) +
   geom_hline(yintercept = 0, linetype = "dashed") +
-  labs(x = "Fitted systolic BP (mmHg)", y = "Residual (mmHg)")
+  labs(x = "Fitted flu vaccination rate (%)", y = "Residual (%)")
 ```
 
 @fig-resid shows the residuals against the fitted values. Describe what you
