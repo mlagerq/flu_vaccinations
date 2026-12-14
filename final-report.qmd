@@ -2,6 +2,7 @@
 title: "Explaining County-Level Influenza Vaccination Rates"
 author: "Megan Lagerquist & Joe DeMattia"
 date: today
+bibliography: references.bib
 format:
   typst:
     papersize: us-letter
@@ -10,6 +11,7 @@ format:
       x: 1in
       y: 1in
     section-numbering: "1."
+    citeproc: true
   # If rendering fails with "unknown format typst", your Quarto is older than
   # 1.4. Update Quarto (recommended), or delete the typst block above and use:
   # pdf: default
@@ -134,9 +136,9 @@ adjr2_final_pct <- fmt(100 * adjr2_final, 1)
 
 # Introduction
 
-This study seeks to explain county-level variation in annual influenza vaccination rates among Medicare fee-for-service enrollees. The majority of this population is adults over the age of 65, which is a high risk group for influenza mortality. Older adults account for 70-85% of flu-related deaths annually  (https://www.cdc.gov/flu/highrisk/65over.htm).
+This study seeks to explain county-level variation in annual influenza vaccination rates among Medicare fee-for-service enrollees. The majority of this population is adults over the age of 65, which is a high risk group for influenza mortality. Older adults account for 70-85% of flu-related deaths annually [@cdc_flu65].
 
-We use publicly available data from County Health Rankings. The flu vaccination rate among Medicare enrollees and the county rate of uninsured adults under 65 come from the year 2023 (CHR Supplemental Data 2026). All other variables come from the year 2022 (CHR Data 2025). [link]
+We use publicly available data from County Health Rankings. The flu vaccination rate among Medicare enrollees and the county rate of uninsured adults under 65 come from the year 2023 [@chr2026supp]. All other variables come from the year 2022 [@chr2025].
 
 The original data sets include `r n_raw_22` US counties from 2022 and `r n_raw_23` US counties from 2023.
 
@@ -203,6 +205,11 @@ limitations: the data are cross-sectional, so associations are not causal
 effects; unmeasured confounders such as diet or medication use may explain
 part of the age gradient; and note anything the diagnostics revealed.
 
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
 {{< pagebreak >}}
 
 # Appendix A: Code {.unnumbered}
@@ -221,3 +228,5 @@ Optional: full model summaries, extra diagnostic plots, sensitivity analyses.
 
 Following the course AI policy, describe which AI tools you used, for which
 tasks, and how you verified the output. If you used none, say so.
+
+Claude Code was used to report BIC variables relevant to the model comparison. It also created another helper function for displaying percentages. We checked the raw tables from BIC and coefficients to confirm that the AI output matched and edited the function to pass in the model rather than assuming the global model variable was available.
