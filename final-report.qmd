@@ -1,0 +1,197 @@
+---
+title: "Your Report Title: A Clear Statement of the Question"
+author: "Partner One and Partner Two"
+date: today
+format:
+  typst:
+    papersize: us-letter
+    fontsize: 12pt
+    margin:
+      x: 1in
+      y: 1in
+    section-numbering: "1."
+  # If rendering fails with "unknown format typst", your Quarto is older than
+  # 1.4. Update Quarto (recommended), or delete the typst block above and use:
+  # pdf: default
+execute:
+  echo: false
+  warning: false
+  message: false
+fig-width: 6
+fig-height: 3.5
+fig-format: png
+fig-dpi: 300
+knitr:
+  opts_chunk:
+    out.width: "85%"
+---
+
+<!--
+HOW TO USE THIS TEMPLATE (this comment does not appear in the PDF)
+
+0. Before you edit anything, click Render on the template as it is and check
+   that the PDF matches the example. The template uses tidyverse and NHANES
+   (as in class) plus broom, which may be new to you. If R says a package is
+   missing, run this once in the R Console (not in this file):
+       install.packages(c("tidyverse", "broom", "NHANES"))
+1. All code goes in the chunks near the top: `setup` (packages, data, cleaning)
+   and `analysis` (models, tests, saved results). Paste in the code you already
+   wrote for the EDA memo and the presentation.
+2. Save every number you plan to quote as a named object in a chunk, for
+   example `b_age <- coef(fit2)["age"]`.
+3. In the text, never type a number you read off R output. Write it with
+   inline R code instead: a backtick, the letter r, a space, the expression,
+   and a closing backtick (this note cannot show one, because Quarto would
+   run it). See it in action in the first paragraph of the Results section:
+   the inline code that quotes b_age in this file becomes 0.45 in the PDF.
+   Quarto runs the chunks first and then fills in the text, so the only
+   rule is DEFINE BEFORE USE: an object must be created in a chunk above the
+   sentence that quotes it.
+4. Tables and figures come from chunks too. Give each a label (`tbl-...` or
+   `fig-...`) and a caption, and refer to them in the text as @tbl-coef or
+   @fig-resid.
+5. Code is hidden in the report (`echo: false` above). The Appendix reprints
+   every chunk automatically, so you never keep a second copy of your code.
+6. Only the numbers update by themselves. When you change a model (add or
+   drop a variable, transform the outcome), reread the sentences and the
+   table and figure captions that describe it: wording such as "holding BMI
+   and gender fixed" or a caption that lists the predictors will not change
+   unless you edit it.
+7. Sections 1-4 must fit in 8 pages. Check the page count after every render.
+   The appendix starts on a new page and has no page limit.
+8. Replace the demo analysis (NHANES systolic blood pressure) and all of the
+   demo text with your own. Delete this comment when you are done.
+-->
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(broom)
+library(NHANES)
+theme_set(theme_minimal(base_size = 14))
+
+# Formatting helpers for inline numbers
+fmt <- function(x, digits = 2) formatC(x, format = "f", digits = digits)
+fmt_p <- function(p) {
+  if (p < 0.001) return("p < 0.001")
+  paste("p =", fmt(p, 3))
+}
+
+# Data: replace with your own dataset and cleaning steps
+nhanes_adults <- NHANES |>
+  filter(SurveyYr == "2011_12", Age >= 20) |>
+  distinct(ID, .keep_all = TRUE) |>
+  select(id = ID, age = Age, gender = Gender, bmi = BMI, bp_sys = BPSysAve)
+
+analytic <- nhanes_adults |> drop_na(bp_sys, age, bmi, gender)
+n_raw <- nrow(nhanes_adults)
+n_used <- nrow(analytic)
+```
+
+```{r}
+#| label: analysis
+fit1 <- lm(bp_sys ~ age, data = analytic)
+fit2 <- lm(bp_sys ~ age + bmi + gender, data = analytic)
+
+coefs <- tidy(fit2, conf.int = TRUE)
+
+# Single numbers quoted in the text
+row_age <- coefs |> filter(term == "age")
+b_age  <- row_age$estimate
+ci_age <- c(row_age$conf.low, row_age$conf.high)
+p_age  <- row_age$p.value
+row_bmi <- coefs |> filter(term == "bmi")
+b_bmi  <- row_bmi$estimate
+ci_bmi <- c(row_bmi$conf.low, row_bmi$conf.high)
+r2_fit2 <- glance(fit2)$r.squared
+
+# Model comparison: does adding BMI and gender improve on age alone?
+cmp <- anova(fit1, fit2)
+cmp_F <- cmp$F[2]
+cmp_p <- cmp$`Pr(>F)`[2]
+cmp_df <- cmp$Df[2]
+```
+
+# Introduction
+
+State the public health question, why it matters, and the data source. In
+this demo we ask how systolic blood pressure varies with age among US adults,
+using the 2011-2012 wave of the National Health and Nutrition Examination
+Survey (NHANES), which includes `r n_raw` adults aged 20 and older.
+
+# Methods
+
+Describe the analytic sample, the outcome and predictors with units, every
+model you fit, and why. After removing respondents missing any model
+variable, `r n_used` adults remain. We fit a simple model with age alone and a
+multiple linear regression of systolic blood pressure (mmHg) on age (years),
+body mass index (kg/m^2) and gender, and compare the two with a partial F
+test. Diagnostics use residual plots.
+
+# Results
+
+@tbl-coef shows the fitted multiple regression. Holding BMI and gender fixed,
+each additional year of age is associated with a `r fmt(b_age)` mmHg higher
+average systolic blood pressure (95% CI `r fmt(ci_age[1])` to
+`r fmt(ci_age[2])`, `r fmt_p(p_age)`). Holding age and gender fixed, each
+additional unit of BMI is associated with a `r fmt(b_bmi)` mmHg higher
+average systolic blood pressure (95% CI `r fmt(ci_bmi[1])` to
+`r fmt(ci_bmi[2])`). The model explains `r fmt(100 * r2_fit2, 1)`% of the
+variation in systolic blood pressure.
+
+```{r}
+#| label: tbl-coef
+#| tbl-cap: "Multiple linear regression of systolic blood pressure (mmHg) on age, BMI and gender."
+coefs |>
+  select(term, estimate, std.error, conf.low, conf.high, p.value) |>
+  mutate(p.value = format.pval(p.value, eps = 0.001, digits = 2)) |>
+  knitr::kable(
+    digits = 2,
+    col.names = c("Term", "Estimate", "SE",
+                  "95% CI low", "95% CI high", "p-value")
+  )
+```
+
+Adding BMI and gender to the age-only model improves the fit
+(F = `r fmt(cmp_F)` on `r cmp_df` and `r fit2$df.residual` degrees of
+freedom, `r fmt_p(cmp_p)`).
+
+```{r}
+#| label: fig-resid
+#| fig-cap: "Residuals versus fitted values for the multiple regression model."
+augment(fit2) |>
+  ggplot(aes(.fitted, .resid)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(se = FALSE) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(x = "Fitted systolic BP (mmHg)", y = "Residual (mmHg)")
+```
+
+@fig-resid shows the residuals against the fitted values. Describe what you
+see (curvature, a funnel shape, outliers) and what you did about it.
+
+# Discussion
+
+Interpret the findings for a public health audience, then state the
+limitations: the data are cross-sectional, so associations are not causal
+effects; unmeasured confounders such as diet or medication use may explain
+part of the age gradient; and note anything the diagnostics revealed.
+
+{{< pagebreak >}}
+
+# Appendix A: Code {.unnumbered}
+
+```{r}
+#| ref.label: !expr knitr::all_labels()
+#| echo: true
+#| eval: false
+```
+
+# Appendix B: Additional output {.unnumbered}
+
+Optional: full model summaries, extra diagnostic plots, sensitivity analyses.
+
+# Appendix C: AI-use statement {.unnumbered}
+
+Following the course AI policy, describe which AI tools you used, for which
+tasks, and how you verified the output. If you used none, say so.
