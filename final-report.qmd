@@ -1,5 +1,5 @@
 ---
-title: "Explaining County-Level Influenza Vaccination Rates"
+title: "Explaining County-Level Influenza Vaccination Rates Among Medicare Enrollees"
 author: "Megan Lagerquist & Joe DeMattia"
 date: today
 bibliography: references.bib
@@ -28,50 +28,10 @@ knitr:
     out.width: "85%"
 ---
 
-<!--
-HOW TO USE THIS TEMPLATE (this comment does not appear in the PDF)
-
-0. Before you edit anything, click Render on the template as it is and check
-   that the PDF matches the example. The template uses tidyverse and NHANES
-   (as in class) plus broom, which may be new to you. If R says a package is
-   missing, run this once in the R Console (not in this file):
-       install.packages(c("tidyverse", "broom", "NHANES"))
-1. All code goes in the chunks near the top: `setup` (packages, data, cleaning)
-   and `analysis` (models, tests, saved results). Paste in the code you already
-   wrote for the EDA memo and the presentation.
-2. Save every number you plan to quote as a named object in a chunk, for
-   example `b_age <- coef(fit2)["age"]`.
-3. In the text, never type a number you read off R output. Write it with
-   inline R code instead: a backtick, the letter r, a space, the expression,
-   and a closing backtick (this note cannot show one, because Quarto would
-   run it). See it in action in the first paragraph of the Results section:
-   the inline code that quotes b_age in this file becomes 0.45 in the PDF.
-   Quarto runs the chunks first and then fills in the text, so the only
-   rule is DEFINE BEFORE USE: an object must be created in a chunk above the
-   sentence that quotes it.
-4. Tables and figures come from chunks too. Give each a label (`tbl-...` or
-   `fig-...`) and a caption, and refer to them in the text as @tbl-coef or
-   @fig-resid.
-5. Code is hidden in the report (`echo: false` above). The Appendix reprints
-   every chunk automatically, so you never keep a second copy of your code.
-6. Only the numbers update by themselves. When you change a model (add or
-   drop a variable, transform the outcome), reread the sentences and the
-   table and figure captions that describe it: wording such as "holding BMI
-   and gender fixed" or a caption that lists the predictors will not change
-   unless you edit it.
-7. Sections 1-4 must fit in 8 pages. Check the page count after every render.
-   The appendix starts on a new page and has no page limit.
-8. Replace the demo analysis (NHANES systolic blood pressure) and all of the
-   demo text with your own. Delete this comment when you are done.
--->
-
 ```{r}
 #| label: setup
 library(tidyverse)
 library(broom)
-library(tidyverse)
-library(dplyr)
-library(ggplot2)
 library(patchwork)
 library(faraway)
 
@@ -91,17 +51,45 @@ pp <- function(term, scale = 1, model=bic_model) {
           100 * scale * ci[term, 2])
 }
 
-# Data: replace with your own dataset and cleaning steps
+# Data: County Health Rankings (2022 national file and 2023 supplement)
 chr2022_raw <- read.csv("analytic_data2025.csv") # data from 2022
 sup2023_raw <- read.csv("analytic_supplement_20260325.csv") # data from 2023
-n_raw_22 <- nrow(chr2022_raw)
-n_raw_23 <- nrow(sup2023_raw)
 
-final_data <- read.csv("flu_vac_data.csv")
-n_used <- nrow(final_data)
-df <- final_data |> 
-  select(fips, state_fips, name, state, flu_vac, rural, pcp_ratio, no_pcp, income_10k, 
-         some_college, uninsured_adults, non_eng = Non_Proficient_English)
+# 2022 predictors; fips 0 rows are national/state totals, not counties
+chr2022 <- chr2022_raw |>
+  select(fips = County.FIPS.Code, name = Name, state = State.Abbreviation,
+         state_fips = State.FIPS.Code,
+         pcp_ratio = Ratio.of.population.to.primary.care.physicians.,
+         rural = X..Rural.raw.value,
+         income = Median.Household.Income.raw.value,
+         some_college = Some.College.raw.value,
+         non_eng = X..Not.Proficient.in.English.raw.value) |>
+  filter(fips != 0) |>
+  mutate(fips = as.numeric(fips))
+n_raw_22 <- nrow(chr2022)
+
+# 2023 outcome and uninsurance (most recent available)
+sup2023 <- sup2023_raw |>
+  select(fips = countycode, name = county, state, state_fips = statecode,
+         flu_vac = v155_rawvalue, uninsured_adults = v003_rawvalue) |>
+  filter(fips != 0)
+n_raw_23 <- nrow(sup2023)
+
+# Join and drop counties missing any model variable
+df <- left_join(sup2023, chr2022, by = c("fips", "state_fips", "name", "state")) |>
+  drop_na(flu_vac, rural, pcp_ratio, income, some_college, uninsured_adults, non_eng)
+
+# CHR codes counties with zero PCPs as a negative ratio: flag them, and give
+# them the median valid ratio so pcp_ratio stays on a meaningful scale
+pcp_median <- median(df$pcp_ratio[df$pcp_ratio >= 0])
+n_no_pcp <- sum(df$pcp_ratio < 0)
+df <- df |>
+  mutate(no_pcp = as.integer(pcp_ratio < 0),
+         pcp_ratio = if_else(pcp_ratio < 0, pcp_median, pcp_ratio),
+         income_10k = income / 10000) |>
+  select(fips, state_fips, name, state, flu_vac, rural, pcp_ratio, no_pcp,
+         income_10k, some_college, uninsured_adults, non_eng)
+n_used <- nrow(df)
 ```
 
 ```{r}
@@ -132,19 +120,38 @@ bic_full_fmt    <- fmt(bic_full, 1)
 bic_final_fmt   <- fmt(bic_final, 1)
 adjr2_full_pct  <- fmt(100 * adjr2_full, 1)
 adjr2_final_pct <- fmt(100 * adjr2_final, 1)
+
+# Inference: overall F-test and largest coefficient p-value
+fit_stats  <- glance(bic_model)
+f_stat     <- fmt(fit_stats$statistic, 1)
+f_df1      <- fit_stats$df
+f_df2      <- fit_stats$df.residual
+f_p        <- fmt_p(fit_stats$p.value)
+max_coef_p <- fmt_p(max(coefs$p.value[coefs$term != "(Intercept)"]))
+t_rural    <- fmt(coefs$statistic[coefs$term == "rural"], 1)
+p_rural    <- fmt_p(coefs$p.value[coefs$term == "rural"])
+
+# Diagnostics: multicollinearity
+vifs     <- vif(bic_model)
+max_vif  <- fmt(max(vifs), 2)
+max_vif_var <- names(which.max(vifs))
 ```
 
 # Introduction
 
-This study seeks to explain county-level variation in annual influenza vaccination rates among Medicare fee-for-service enrollees. The majority of this population is adults over the age of 65, which is a high risk group for influenza mortality. Older adults account for 70-85% of flu-related deaths annually [@cdc_flu65].
+This study seeks to explain county-level variation in annual influenza vaccination rates among Medicare fee-for-service enrollees. Our research question is: which county-level measures of health care access and socioeconomic status are associated with flu vaccination rates among Medicare fee-for-service enrollees? The majority of this population is adults over the age of 65, which is a high risk group for influenza mortality. Older adults account for 70-85% of flu-related deaths annually [@cdc_flu65].
 
-We use publicly available data from County Health Rankings. The flu vaccination rate among Medicare enrollees and the county rate of uninsured adults under 65 come from the year 2023 [@chr2026supp]. All other variables come from the year 2022 [@chr2025].
+We use publicly available data from County Health Rankings. The flu vaccination rate among Medicare enrollees is age-adjusted and comes from 2023, which was the most recent data available [@chr2026supp]. The county rate of uninsured adults under 65 also comes from the year 2023. All other variables come from the year 2022, as they were not available for 2023 at the time of the study or had more missing values for 2023 [@chr2025].
 
 The original data sets include `r n_raw_22` US counties from 2022 and `r n_raw_23` US counties from 2023.
 
 # Methods
 
-After removing counties missing any model variable, `r n_used` US counties remain. We fit a full multiple linear regression of flu vaccination rate (%) on percent rural, primary care physician ratio (population/PCPs), presence of a primary care physician (1 = no PCP), median household income (per $10k), percent with some college education, percent of adults under 65 without health insurance, and percent of residents not proficient in English. We perform backward selection using the BIC penalty and drop college education and PCP ratio from the final model. Diagnostics use residual plots, Box Cox analysis, and identification of influential points.
+After removing counties missing any model variable, `r n_used` US counties remain. County Health Rankings records counties with no primary care physicians (PCPs) as a negative PCP ratio, so we created a flag designating these `r n_no_pcp` counties as 1 (no PCP) and all others as 0 (at least one PCP), and set their PCP ratio to the median of valid ratios. We divided the median household income variable (raw value in USD) by 10,000 to represent income differences on a more meaningful scale. 
+
+We fit a full multiple linear regression of flu vaccination rate (%) among Medicare fee-for-service enrollees on county percent rural, primary care physician ratio (population/PCPs), presence of a primary care physician (1 = no PCP), median household income (per $10k), percent with some college education, percent of adults under 65 without health insurance, and percent of residents not proficient in English. We perform backward selection using the BIC penalty and drop college education and PCP ratio from the final model. We chose candidate predictors that capture access to care (rurality, PCP availability, uninsurance) and socioeconomic status and health literacy (income, education, English proficiency), since these are plausible barriers to vaccination. We kept the outcome untransformed so that coefficients are interpretable in percentage points; a Box-Cox analysis of an alternative transformation is in [Appendix B](#sec-transformation).
+
+For inference we assume the standard linear regression model: a linear mean, independent errors, constant variance, and normally distributed errors. We test each coefficient with a t-test of H₀: βⱼ = 0 and the model as a whole with an F-test, at α = 0.05, and report 95% confidence intervals. Diagnostics use a residuals versus fitted plot, a normal Q-Q plot, variance inflation factors (VIF), Cook's distance, and a Box-Cox analysis.
 
 # Results
 
@@ -166,19 +173,19 @@ All variables measured as proportions (flu_vac, rural, uninsured_adults, non_eng
 
 - **Intercept:** The estimated average flu vaccination rate is `r intercept_pct` for a hypothetical county with no rural population, at least one PCP, \$0 median household income, no uninsured adults, and no residents with limited English proficiency. No county has \$0 median income, so this is an extrapolation and has no practical meaning.
 
-All five predictors are statistically significant (p < 0.001), but p-values are optimistic because they were chosen through backward selection.
+The model is significant overall (F = `r f_stat` on `r f_df1` and `r f_df2` degrees of freedom, `r f_p`). For each predictor we reject H₀: βⱼ = 0 at α = 0.05; the largest p-value among the five predictors is `r max_coef_p`. However, these p-values are optimistic because the predictors were chosen through backward selection.
 
 The model explains `r r2_bic_pct`% of the variation in county-level flu vaccination rate among Medicare fee-for-service enrollees.
 
 ```{r}
 #| label: tbl-coef
-#| tbl-cap: "Multiple linear regression of flu vaccination rate on % rural, the PCP flag, median household income, % non-proficient in English, and % uninsured adults."
+#| tbl-cap: "Multiple linear regression of flu vaccination rate on % rural, the PCP flag, median household income, % non-proficient in English, and % uninsured adults. Estimates are on the proportion scale (multiply by 100 for percentage points)."
 
 coefs |>
   select(term, estimate, std.error, conf.low, conf.high, p.value) |>
   mutate(p.value = format.pval(p.value, eps = 0.001, digits = 2)) |>
   knitr::kable(
-    digits = 2,
+    digits = 3,
     col.names = c("Term", "Estimate", "SE",
                   "95% CI low", "95% CI high", "p-value")
   )
@@ -192,24 +199,35 @@ augment(bic_model) |>
   geom_point(alpha = 0.3) +
   geom_smooth(se = FALSE) +
   geom_hline(yintercept = 0, linetype = "dashed") +
-  labs(x = "Fitted flu vaccination rate (%)", y = "Residual (%)")
+  labs(x = "Fitted flu vaccination rate (proportion)", y = "Residual")
 ```
-@fig-resid shows no significant curvature across its range where most of the counties lie since the smooth line stays close to zero. Looking at the extremes the line starts to depart from zero in opposite directions. For the lowest fitted values the line starts to sit slightly above zero while for the highest it sits slightly below. Within these regions there are fewer countries so this pattern is less certain. There is no funnel shape visible which is a positive sign and the narrower spread at each extreme reflects the smaller number of observations are those levels. Some residuals extend further below zero when compared to above, which suggests some counties may have lower vaccination rates. This is not surprising as flu vaccination rates had a slightly left skew and this is how it is reflected within the model. We kept this model as there we not any major violations and since the goal was explanation, we felt as if fixing the slight left skew, or removing slight outliars would reduce interpretability and remove real counties with realistic data. 
+@fig-resid shows no significant curvature across the middle range of residuals where most counties lie, since the smooth line stays close to zero. At the extremes, the line starts to depart from zero in opposite directions. For the lowest fitted values, the residuals tend to be above zero, while for the highest fitted values, residuals are below zero.
+
+There is no funnel or fan shape visible, supporting the equal variance assumption. The narrower spread at each extreme reflects the smaller number of observations at those levels.
+
+```{r}
+#| label: fig-qq
+#| fig-cap: "Normal Q-Q plot of the residuals from the multiple regression model."
+augment(bic_model) |>
+  ggplot(aes(sample = .resid)) +
+  stat_qq(alpha = 0.3) +
+  stat_qq_line() +
+  labs(x = "Theoretical quantiles", y = "Sample residual quantiles")
+```
+
+@fig-qq shows residuals close to the line through the middle of the distribution, but bending away from it in both tails: the lower tail is heavier and the upper tail lighter than a normal distribution predicts. The most extreme residuals are negative, so a few counties have much lower vaccination rates than the model predicts. Both patterns, like the departures at the extremes of @fig-resid, reflect the slight left skew in flu vaccination rates (Appendix B, @sec-outcome). With `r n_used` counties, this mild departure from normality has little effect on the coefficient tests and confidence intervals.
+
+Multicollinearity is not a concern: the largest variance inflation factor is `r max_vif` (`r max_vif_var`), well below the common threshold of 5. Counties in the same state may share policies and outreach programs, so errors may not be fully independent, which may make our standard errors too small.
+
+We investigated influential points and determined that they were real counties with realistic data that happened to be poorly fit by our model (Appendix B, @sec-influential). We kept this model because there were no major violations of our assumptions. A Box-Cox transformation of the outcome to correct the left skew did not improve how well the model explains vaccination rates once compared on the same scale, and it would make the coefficients harder to interpret (Appendix B, @sec-transformation). Since our goal is to explain the associations rather than to predict counties at the extremes, the untransformed model is the better choice.
 
 # Discussion
 
-Interpret the findings for a public health audience, then state the
-limitations: the data are cross-sectional, so associations are not causal
-effects; unmeasured confounders such as diet or medication use may explain
-part of the age gradient; and note anything the diagnostics revealed.
+County-level flu vaccination within Medicare fee-for-service enrollees was associated with rurality, presence of primary care providers, median household income, uninsurance rates and lack of English proficiency. Holding other factors constant, vaccination rates on average tended to be lower in more rural counties, counties with no primary care physician, where more adults were uninsured, and where more residents had limited English proficiency. Median household income was associated with slightly higher flu vaccination rates on average, holding other factors constant. The direction of these associations match what we expected given the theory that populations with lower access to care and lower health literacy may not get vaccinated as often, while higher income populations could have fewer barriers to care. Together these factors explained `r r2_bic_pct`% of the variation in county-level flu vaccination rate among Medicare fee-for-service enrollees. 
 
-County-level flu vaccination within Medicare fee-for-service enrollees was associated with rurality, presence of primary care providers, household income, uninsurance rates and lack of English proficiency. Holding other factors constant, vaccination rates on average tended to be lower in more rural counties, lower in counties with no primary care physician, slightly higher in higher income counties, lower where more adults were uninsured and lower where more residents had no English proficiency. Together these factors explained `r r2_bic_pct`% of the variation in county-level flu vaccination rate among Medicare fee-for-service enrollees. 
+These patterns can help future public health workers decide where to investigate possible barriers to vaccination such as transportation, clinic access, translation services at vaccination sites and multilingual educational materials. The population we studied is primarily 65+ and has health insurance, yet the percent of adults under 65 without insurance in the county is significantly associated with flu vaccination rates. This suggests further studies on the community-level impacts of lack of insurance and how to target habit-building among new insurance enrollees who were previously uninsured.
 
-These patterns can help future public health work decide where to investigate the barriers to vaccination such as transportation, clinic access, and language barriers. (I think add sentence here or in limitations explaining the uninsured bc not medicare enrollees)
-
-The study has several limitations first being that the data is cross-sectional so these are not casual effects but instead are associations that can be effected by other unmeasured factors. In the future or if we had a different data set with these variables we would have liked to include variables such as political leaning/vaccine attitudes, race, and local effort of outreach as intuitively these all seem like candidates that can effect a counties vaccination rate. Another limitation is that county-level results should not be applied or used to predict for individuals, the goal of this project is explanatory and should not be used to generalize other groups. Counties with missing data were also excluded which may add bias to our results if those excluded results differ from those that were included. Backwards selection was also used so our p-values are likely optimistic. 
-
-
+The study has several limitations, the first being that the data is cross-sectional so these are not causal effects but instead are associations that can be affected by other unmeasured factors. These factors may confound the associations we found: for example, vaccine attitudes and political leaning differ between rural and urban counties and by income, so part of the rural and income associations may reflect attitudes rather than access. In the future or if we had a different data set with these variables we would have liked to include variables such as political leaning/vaccine attitudes, race, and local effort of outreach as intuitively these all seem like candidates that can affect a county's vaccination rate. Another limitation is that county-level results should not be applied or used to predict for individuals. The goal of this project is explanatory, and the results should not be generalized to other groups. Counties with missing data were also excluded which may add bias to our results if those excluded results differ from those that were included. Backwards selection was also used so our p-values are likely optimistic. 
 
 # References {.unnumbered}
 
@@ -221,18 +239,108 @@ The study has several limitations first being that the data is cross-sectional s
 # Appendix A: Code {.unnumbered}
 
 ```{r}
-#| ref.label: !expr knitr::all_labels()
+#| ref.label: !expr setdiff(knitr::all_labels(), knitr::all_labels(supplemental == TRUE))
 #| echo: true
 #| eval: false
 ```
 
 # Appendix B: Additional output {.unnumbered}
 
-Optional: full model summaries, extra diagnostic plots, sensitivity analyses.
+## Outcome Distribution {#sec-outcome}
+```{r}
+#| label: fig-flu-hist
+#| supplemental: true
+#| echo: true
+#| fig-cap: "Distribution of county flu vaccination rates among Medicare fee-for-service enrollees, showing a slight left skew."
+ggplot(df, aes(x = flu_vac)) +
+  geom_histogram(binwidth = 0.02, color = "white") +
+  labs(x = "Flu vaccination rate (proportion)", y = "Number of counties")
+```
+
+## Influential Points {#sec-influential}
+We investigated influential points, but determined that the counties were real and the sample size is big enough to absorb undue influence.
+```{r}
+#| label: fig-halfnorm
+#| supplemental: true
+#| echo: true
+#| fig-cap: "The most influential counties identified using Cook's Distance are labeled."
+ck <- cooks.distance(bic_model)
+n_infl <- 3
+infl_rows <- order(ck, decreasing = TRUE)[seq_len(n_infl)]
+halfnorm(ck, n_infl, ylab = "Cook's distance")
+```
+
+```{r}
+#| label: tbl-ck
+#| supplemental: true
+#| echo: true
+#| tbl-cap: "The influential counties are all rural and no PCPs, with unusual but reasonable vaccination rates."
+pct <- function(x) sprintf("%.1f%%", 100 * x)
+df[infl_rows, ] |>
+  select(name, state, flu_vac, rural, no_pcp, income_10k) |>
+  mutate(across(c(flu_vac, rural), pct),
+         no_pcp = if_else(no_pcp == 1, "Yes", "No")) |>
+  knitr::kable(
+    digits = 1,
+    row.names = FALSE,
+    align = "llrrcr",
+    col.names = c("County", "State", "Flu vaccination", "Rural",
+                  "No PCP", "Income ($10k)")
+  )
+```
+
+## Transformation {#sec-transformation}
+```{r}
+#| label: fig-boxcox
+#| supplemental: true
+#| echo: true
+#| fig-cap: "The boxcox fit 95% CI does not include 1."
+boxcox_fit <- MASS::boxcox(formula(bic_model), data = df, lambda = seq(0, 3, 0.01))
+boxcox_which <- boxcox_fit$x[which.max(boxcox_fit$y)]
+# 95% CI: lambdas whose log-likelihood is within qchisq(0.95, 1)/2 of the max
+boxcox_cutoff <- max(boxcox_fit$y) - qchisq(0.95, 1) / 2
+boxcox_ci <- range(boxcox_fit$x[boxcox_fit$y >= boxcox_cutoff])
+```
+
+```{r}
+#| label: fit-exp
+#| supplemental: true
+#| echo: true
+# Box-Cox alternative: outcome raised to a rounded Box-Cox power
+boxcox_power <- round(boxcox_which * 2) / 2   # nearest 0.5
+df_bc <- df |> mutate(flu_vac_bc = flu_vac^boxcox_power)
+fit_exp <- lm(flu_vac_bc ~ rural + no_pcp + income_10k + uninsured_adults + non_eng, df_bc)
+r2_exp_pct <- fmt(100 * glance(fit_exp)$r.squared, 1)  # R² for flu_vac^power
+
+# R² on the original rate scale, so the two models are comparable:
+# back-transform fitted values, then compare to the observed rates
+y        <- df$flu_vac
+yhat_bt  <- pmax(fitted(fit_exp), 0)^(1 / boxcox_power)
+r2_bt    <- 1 - sum((y - yhat_bt)^2) / sum((y - mean(y))^2)
+r2_bt_pct <- fmt(100 * r2_bt, 1)
+```
+
+The box-cox analysis suggested a best fit of `r fmt(boxcox_which, 2)` (95% CI: `r fmt(boxcox_ci[1], 2)` to `r fmt(boxcox_ci[2], 2)`), so we considered raising the outcome variable to the power `r boxcox_power` to remove left-skew. The transformed model's R-squared of `r r2_exp_pct`% is not directly comparable to our model's `r r2_bic_pct`%, because it measures the variation explained in the transformed rate rather than in the rate itself. To compare the models on the same scale, we back-transformed the fitted values to the original rate scale and recomputed R-squared, which gave `r r2_bt_pct`%. The transformation therefore did not improve how well the model explains flu vaccination rates, so we kept the untransformed model, which is also easier to interpret.
+
+```{r}
+#| label: summaries
+#| supplemental: true
+#| echo: true
+summary(fit_exp)
+summary(bic_model)
+```
 
 # Appendix C: AI-use statement {.unnumbered}
 
-Following the course AI policy, describe which AI tools you used, for which
-tasks, and how you verified the output. If you used none, say so.
+Claude Code was used to report BIC variables relevant to the model comparison. It also created another helper function for displaying percentages. We checked the raw tables from BIC and coefficients to confirm that the AI output matched and edited the function to pass in the model rather than assuming the global model variable was available. Claude Code also created the bibliography but we supplied the original links to the sources so this was simply formatting. 
 
-Claude Code was used to report BIC variables relevant to the model comparison. It also created another helper function for displaying percentages. We checked the raw tables from BIC and coefficients to confirm that the AI output matched and edited the function to pass in the model rather than assuming the global model variable was available.
+Claude Code was also used to:
+
+- write the inline code for the R-squared comparison and the Box-Cox confidence interval in Appendix B, and fix an error in our `boxcox()` call (the refit looked up R's built-in `df()` function instead of our data frame);
+- format the influential-counties table, choose the influential rows from Cook's distance in code rather than typing row numbers from the graph, and show the supplemental code in Appendix B instead of Appendix A;
+- add the outcome histogram to Appendix B, and cross-reference links from the Results to the Appendix B sections;
+- review the report against the rubric, then added a VIF check, specifically called out the inference framework, including null hypotheses, the overall F-test result, and inline p-values. Fixed typos and moved our data cleaning from the EDA memo into this report and moved the then normal Q-Q plot from our presentation prep file to this report.
+
+We verified this work by re-rendering the report and checking each number against R output: the cleaned data matches the data set produced by our EDA memo (same counties and values), the R-squared and Box-Cox values match `summary()` and `MASS::boxcox()` output, and the influential rows match the counties labeled in the Cook's distance plot. We reviewed all wording added to the report.
+
+Finally, it was used to calculate the R-squared value from the transformed model on the original scale for better comparison. We confirmed that the code follows the R-squared formula correctly, dividing Residual Sum of Squares (RSS) by Total Sum of Squares (TSS) and subtracting from one.
